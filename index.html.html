@@ -1,0 +1,1872 @@
+<!-- PAGINA 3 -->
+ <!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Módulo de inferencia basada en evidencia</title>
+  
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#06004c',
+            plum: '#5e0047',
+            magenta: '#c2005d',
+            wine: '#8a0004',
+            paper: '#ffffff',
+          },
+          fontFamily: {
+            sans: ['Roboto', 'sans-serif'],
+            heading: ['Fredoka', 'sans-serif'], 
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- LIBRERÍAS EXTERNAS: Gráficas, Iconos y Fórmulas Matemáticas -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      startup: { pageReady: () => { return MathJax.startup.defaultPageReady(); } }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <!-- CSS INTERNO: SPA, Simuladores y Modales -->
+  <style>
+    /* SPA & Menú */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    .view-section[aria-hidden="true"] { pointer-events: none; }
+    .side-overlay.is-visible { visibility: visible; opacity: 1; }
+    .side-menu { transform: translateX(-105%); }
+    .side-menu.is-open { transform: translateX(0); }
+    
+    .hamburger, .hamburger::before, .hamburger::after { display: block; width: 19px; height: 2px; border-radius: 4px; background: currentColor; transition: all 0.2s ease-in-out; }
+    .hamburger { position: relative; }
+    .hamburger::before { content: ""; position: absolute; top: -6px; }
+    .hamburger::after { content: ""; position: absolute; top: 6px; }
+    .menu-toggle.is-open .hamburger { background: transparent; }
+    .menu-toggle.is-open .hamburger::before { transform: translateY(6px) rotate(45deg); }
+    .menu-toggle.is-open .hamburger::after { transform: translateY(-6px) rotate(-45deg); }
+
+    /* Burbujas y tablas */
+    .speech-bubble::after { content: ""; position: absolute; bottom: -12px; right: 25%; width: 22px; height: 22px; border-right: 4px solid #000000; border-bottom: 4px solid #000000; background: #ffffff; transform: rotate(45deg); }
+    .tabla-conector::before { content: ""; position: absolute; z-index: 2; top: 50%; left: -7px; width: 7px; height: 2px; background: #c2005d; transform: translateY(-50%); }
+    @media (max-width: 760px) { .tabla-conector::before { display: none; } }
+
+    /* Animaciones y estilos del Slider (Cohen) */
+    .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    
+    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; height: 20px; width: 20px;
+      border-radius: 50%; background: #2563eb; cursor: pointer;
+      margin-top: -6px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 8px; cursor: pointer; background: #cbd5e1; border-radius: 4px; }
+    .curves-container { position: relative; width: 100%; height: 170px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; background: #ffffff; border-bottom: 2px solid #cbd5e1; }
+    .values-table th, .values-table td { border: 1px solid #e2e8f0; padding: 0.35rem 0.5rem; text-align: left; }
+    .values-table th { background-color: #f8fafc; font-weight: 600; color: #334155; }
+
+    /*TAMÑO DE LETRA*/
+    html { font-size: 118.75%;} body { color: #000000; line-height: 1.7; } p, li { text-align: left !important; line-height: 1.7 !important; } .text-xs, text-\[10px\], .text-\[11px\], .text-\[13px\] {
+  font-size: 0.95rem !important;
+  line-height: 1.55 !important;
+}
+/* Compactación tipográfica exclusiva para las tarjetas de comparación */
+.tarjeta-estudio p,
+.tarjeta-estudio li {
+  font-size: 0.8rem !important;      /* ~15px con tu escala actual */
+  line-height: 1.42 !important;      /* Elimina el exceso de espacio entre líneas */
+}
+/* Clase para CONCEPTOS CLAVE (más grandes y con alto contraste) */
+.concepto-clave {
+  font-size: 1.35rem;        /* ~25.6px por defecto */
+  font-weight: 340;
+  color: #06004c;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.4rem;
+  border-bottom: 3px solid #c2005d;
+  display: inline-block;
+  line-height: 1.35;
+}
+
+/* Foco visible de alto contraste para navegación con teclado o lupa */
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid #c2005d !important;
+  outline-offset: 3px !important;
+}
+
+/* Insignia visual de clic para elementos interactivos */
+.badge-click {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+}
+
+/* === TABLA APA 7 ESTRICTA (SOLO LÍNEAS HORIZONTALES) === */
+.tabla-apa {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+  color: #000000;
+  font-size: 0.88rem;
+}
+
+.tabla-apa thead tr {
+  border-bottom: 1px solid #000000;
+}
+
+.tabla-apa th,
+.tabla-apa td {
+  border-left: none;
+  border-right: none;
+  padding: 0.65rem 0.6rem;
+  vertical-align: middle;
+  line-height: 1.4 !important;
+  white-space: nowrap;
+}
+
+.tabla-apa th:first-child,
+.tabla-apa td:first-child {
+  text-align: left;
+  white-space: normal;
+  min-width: 190px;
+}
+
+.tabla-apa th:not(:first-child),
+.tabla-apa td:not(:first-child) {
+  text-align: center;
+}
+
+.tabla-apa tbody tr {
+  border: none;
+}
+
+/* Nota académica en gris de alto contraste (reservado estrictamente a notas/referencias) */
+.nota-academica {
+  color: #4b5563;
+  font-size: 0.85rem;
+  line-height: 1.55 !important;
+}
+
+/* Estado visual para botones/pestañas bloqueadas antes de concluir el quiz */
+.nav-bloqueada {
+  opacity: 0.45;
+  cursor: not-allowed !important;
+}
+
+  </style>
+</head>
+
+<body class="bg-paper text-ink font-sans w-full min-w-0 m-0 overflow-x-hidden scroll-smooth">
+  
+  <!-- HEADER -->
+  <header class="fixed z-50 top-0 left-0 w-full h-[68px] bg-white shadow-[0_1px_0_rgba(6,0,76,0.1)]">
+    <button id="menu-toggle" class="menu-toggle fixed z-[70] top-[10px] left-[18px] md:left-[32px] grid w-[42px] h-[42px] place-items-center border-0 rounded-full bg-white text-ink shadow-lg cursor-pointer focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-magenta focus-visible:outline-offset-4" type="button" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="side-menu"> 
+      <span class="hamburger" aria-hidden="true"></span> 
+    </button>
+    <div class="flex items-center h-[64px] px-[18px] pl-[78px] md:pl-[92px]">
+      <h1 class="text-ink font-black text-[22px]">Unidad III - Fundamentos de inferencia - Tamaño del efecto: d de Cohen, eta cuadrada y diferencia entre significancia estadística y significancia práctica o clínica.</h1>
+    </div>
+    <div class="absolute right-0 bottom-0 left-0 h-1 bg-ink/10 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" ariavaluenow="0">
+      <div id="progress-fill" class="h-full bg-magenta transition-all duration-150 ease-out w-0"></div>
+    </div>
+  </header>
+
+  <!-- OVERLAY Y MENÚ LATERAL -->
+  <div id="side-overlay" class="side-overlay fixed z-[55] inset-0 bg-ink/40 opacity-0 invisible transition-all duration-200" aria-hidden="true"></div>
+  <aside id="side-menu" class="side-menu fixed z-[60] top-0 bottom-0 left-0 w-[min(350px,86vw)] pt-[98px] px-[25px] pb-[30px] bg-white shadow-[14px_0_38px_rgba(6,0,76,0.2)] transition-transform duration-300 ease-out" aria-label="Navegación del módulo">
+    <nav role="tablist" aria-label="Vistas del módulo" class="grid gap-2">
+      <a role="tab" data-view-target="inicio" aria-controls="inicio" aria-selected="true" href="#inicio" class="px-3 py-3 rounded-xl text-ink font-bold leading-snug no-underline hover:bg-magenta/10 hover:text-magenta aria-selected:bg-magenta/10 aria-selected:text-magenta transition-colors">Inicio e instrucciones</a>
+      <a role="tab" data-view-target="punto-tamano-efecto" aria-controls="punto-tamano-efecto" aria-selected="false" href="#punto-tamano-efecto" class="px-3 py-3 rounded-xl text-ink font-bold leading-snug no-underline hover:bg-magenta/10 hover:text-magenta aria-selected:bg-magenta/10 aria-selected:text-magenta transition-colors">¿Cuál es el punto del tamaño del efecto?</a>
+      <a role="tab" data-view-target="punto-partida" aria-controls="punto-partida" aria-selected="false" href="#punto-partida" class="px-3 py-3 rounded-xl text-ink font-bold leading-snug no-underline hover:bg-magenta/10 hover:text-magenta aria-selected:bg-magenta/10 aria-selected:text-magenta transition-colors">Punto de partida</a>
+      <a role="tab" data-view-target="decision-final" aria-controls="decision-final" aria-selected="false" href="#decision-final" class="px-3 py-3 rounded-xl text-ink font-bold leading-snug no-underline hover:bg-magenta/10 hover:text-magenta aria-selected:bg-magenta/10 aria-selected:text-magenta transition-colors">¿Qué es el tamaño del efecto?</a>
+      <a role="tab" data-view-target="aplicacion" aria-controls="aplicacion" aria-selected="false" href="#aplicacion" class="px-3 py-3 rounded-xl text-ink font-bold leading-snug no-underline hover:bg-magenta/10 hover:text-magenta aria-selected:bg-magenta/10 aria-selected:text-magenta transition-colors">Vamos al punto</a>
+      <a role="tab" data-view-target="integracion" aria-controls="integracion" aria-selected="false" href="#integracion" class="px-3 py-3 rounded-xl text-ink font-bold leading-snug no-underline hover:bg-magenta/10 hover:text-magenta aria-selected:bg-magenta/10 aria-selected:text-magenta transition-colors">Integremos los puntos</a>
+      <a role="tab" data-view-target="referencias-creditos" aria-controls="referencias-creditos" aria-selected="false" href="#referencias-creditos" class="px-3 py-3 rounded-xl text-ink font-bold leading-snug no-underline hover:bg-magenta/10 hover:text-magenta aria-selected:bg-magenta/10 aria-selected:text-magenta transition-colors">Referencias y créditos</a>
+    </nav>
+  </aside>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="w-full min-h-screen overflow-hidden">
+
+    <!-- SECCIÓN: INICIO (HERO) -->
+    <section id="inicio" data-view="inicio" class="view-section active pt-[68px] bg-[#263146]" role="tabpanel" aria-hidden="false" aria-label="Inicio">
+      <div class="w-full flex flex-col items-center justify-center py-8 px-4">
+        <div class="w-full flex justify-center">
+          <img src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Copia%20de%20Propuesta%20(2).png?raw=true" alt="Portada Fundamentos de Inferencia" class="w-full max-w-5xl h-auto rounded-lg shadow-xl">
+        </div>
+
+<!-- GUÍA: CÓMO EXPLORAR ESTE RECURSO -->
+<!-- GUÍA: CÓMO EXPLORAR ESTE RECURSO (3 COLUMNAS COMPACTAS) -->
+<div class="w-full max-w-4xl mx-auto mt-6 bg-white rounded-2xl p-4 sm:p-6 shadow-lg border-[3px] border-magenta">
+  <div class="flex items-center gap-2.5 mb-2">
+    <div class="w-8 h-8 rounded-lg bg-magenta text-white flex items-center justify-center shrink-0">
+      <i class="ph-fill ph-cursor-click text-base" aria-hidden="true"></i>
+    </div>
+    <h2 class="text-ink font-heading font-black text-lg sm:text-xl m-0">
+      ¿Cómo explorar este recurso?
+    </h2>
+  </div>
+
+  <p class="text-black text-xs sm:text-sm mb-4">
+    Sigue estas indicaciones para recorrer el módulo y aprovechar todas las actividades:
+  </p>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+    <!-- Instrucción 1: Elementos interactivos -->
+    <div class="flex items-start gap-2.5 p-3 rounded-xl bg-[#f8e6ee] border border-magenta/40">
+      <div class="w-8 h-8 rounded-full bg-plum text-white flex items-center justify-center shrink-0 mt-0.5">
+        <i class="ph-fill ph-cursor-click text-sm" aria-hidden="true"></i>
+      </div>
+      <div class="min-w-0">
+        <h3 class="text-ink font-black text-sm mb-1">Elementos interactivos</h3>
+        <p class="text-black text-xs leading-snug m-0">
+          Cada vez que veas el ícono
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-plum text-white font-bold text-[11px] align-middle">
+            <i class="ph-fill ph-cursor-click" aria-hidden="true"></i> Clic
+          </span>
+          en botones o tarjetas, presiónalo para abrir explicaciones, simuladores o videos.
+        </p>
+      </div>
+    </div>
+
+    <!-- Instrucción 2: Menú lateral -->
+    <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-ink/20">
+      <div class="w-8 h-8 rounded-full bg-ink text-white flex items-center justify-center shrink-0 mt-0.5">
+        <i class="ph-bold ph-list text-sm" aria-hidden="true"></i>
+      </div>
+      <div class="min-w-0">
+        <h3 class="text-ink font-black text-sm mb-1">Menú de secciones</h3>
+        <p class="text-black text-xs leading-snug m-0">
+          Usa el botón de menú en la esquina superior izquierda para saltar directamente a cualquier pestaña del módulo.
+        </p>
+      </div>
+    </div>
+
+    <!-- Instrucción 3: Navegación paso a paso -->
+    <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-ink/20">
+      <div class="w-8 h-8 rounded-full bg-magenta text-white flex items-center justify-center shrink-0 mt-0.5">
+        <i class="ph-bold ph-arrows-left-right text-sm" aria-hidden="true"></i>
+      </div>
+      <div class="min-w-0">
+        <h3 class="text-ink font-black text-sm mb-1">Avance guiado</h3>
+        <p class="text-black text-xs leading-snug m-0">
+          Al final de cada pantalla encontrarás los botones <strong>← Anterior</strong> y <strong>Siguiente →</strong> para avanzar en orden.
+        </p>
+      </div>
+</div>
+
+
+        <div class="mt-6 flex items-center gap-2 bg-white/10 backdrop-blur-md px-5 py-2.5 rounded-full text-white text-xs font-bold sm:hidden border border-white/20 shadow-md">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          <span>Gira tu celular en horizontal para mejor experiencia</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN: MISIÓN 04 -->
+    <section id="punto-tamano-efecto" class="view-section w-full min-h-screen pt-[104px] pb-[44px] px-5 bg-white" data-view="punto-tamano-efecto" role="tabpanel" aria-hidden="true" aria-labelledby="effect-title">
+      <div class="w-[min(1150px,100%)] mx-auto">
+        <h2 id="effect-title" class="sr-only">¿Cuál es el punto del tamaño del efecto?</h2>
+        <header class="flex flex-col sm:flex-row items-center gap-5 md:gap-8 max-w-[1000px] mx-auto mb-8">
+  <img
+    src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Punto-e.png?raw=true"
+    alt="Cara de preocupación"
+    class="w-28 md:w-40 h-auto object-contain shrink-0">
+  <h2 id="effect-title" class="m-0 text-ink font-heading font-black text-3xl md:text-5xl leading-tight text-center sm:text-left">
+    <span class="block text-magenta text-xl md:text-2xl font-black mb-1">¿Cuál es el punto...</span>
+    del tamaño del efecto?
+  </h2>
+</header>
+        <div class="max-w-[1000px] mx-auto mb-14 text-black font-bold text-base md:text-lg leading-relaxed">
+            <p>Sofía es una psicóloga con experiencia en intervenciones virtuales para reducir el estrés. Actualmente, tiene que elegir una intervención basada en realidad virtual para el personal de salud de un hospital. Parece una tarea sencilla... pero hay un detalle que complica la decisión: el hospital solo tiene presupuesto para implementar una de las dos intervenciones disponibles.</p>
+            <p class="mt-5 font-black">Ambas intervenciones muestran resultados estadísticamente significativos, pero ¿cuál produce un cambio suficientemente importante como para justificar su implementación?</p>
+            <p class="mt-5 font-black">Al finalizar este recurso educativo, podrás evaluar críticamente la relevancia práctica de los resultados de investigación, contrastando las medidas de tamaño del efecto con el valor p, para justificar decisiones profesionales basadas en evidencia científica.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch max-w-[1100px] mx-auto">
+          <article class="p-6 md:p-8 border-[5px] border-plum rounded-[35px] bg-white h-full flex flex-col shadow-sm">
+            <h3 class="mb-5 text-ink font-heading font-black text-3xl md:text-4xl text-center uppercase">Estudio 1</h3>
+            <ul class="grid gap-3 pl-5 text-black font-medium text-[15px] md:text-[16px] leading-relaxed list-disc">
+              <li>Participantes: 54 trabajadores sector salud.</li>
+              <li>Evaluación antes y después de una sesión de realidad virtual.</li>
+              <li>Sesión de 10 minutos de relajación.</li>
+              <li>Estrés antes: M = 1.15 (DE = 0.80)</li>
+              <li>Estrés después: M = 1.01 (DE = 0.72)</li>
+              <li>Valor p = .018</li>
+            </ul>
+            <p class="ref-estudio text-xs=1 sm:text-sm leading-snug mt-auto pt-4 border-t border-gray-200 m-0">
+    <strong class="text-plum">Fuente:</strong> Faria, S., Fonseca, S. M., Marques, A., &amp; Queirós, C. (2025). Impact of a single virtual reality relaxation session on mental-health outcomes in frontline workers on duty during the COVID-19 pandemic: A preliminary study. <i>Healthcare</i>, <i>13</i>(12), 1434.
+    <a href="https://doi.org/10.3390/healthcare13121434" target="_blank" rel="noopener noreferrer" class="text-ink underline hover:text-magenta break-all">https://doi.org/10.3390/healthcare13121434</a>
+  </p>
+          </article>
+          
+          <article class="p-6 md:p-8 border-[5px] border-ink rounded-[35px] bg-white h-full flex flex-col shadow-sm">
+            <h3 class="mb-5 text-ink font-heading font-black text-3xl md:text-4xl text-center uppercase">Estudio 2</h3>
+            <ul class="grid gap-3 pl-5 text-black font-medium text-[15px] md:text-[16px] leading-relaxed list-disc">
+              <li>Participantes: 86 enfermeras.</li>
+              <li>Evaluación antes y después de una sesión de realidad virtual.</li>
+              <li>App móvil en conjunto con ejercicios de relajación.</li>
+              <li>Estrés antes: M = 35.2 (DE = 24.3)</li>
+              <li>Estrés después: M = 21.1 (DE = 21.1)</li>
+              <li>Valor p &lt; .005</li>
+            </ul>
+            <p class="ref-estudio text-xs=1 sm:text-sm leading-snug mt-auto pt-4 border-t border-gray-200 m-0"
+    <strong class="text-plum">Fuente:</strong> Nijland, J. W. H. M., Veling, W., Lestestuiver, B. P., &amp; Van Driel, C. M. G. (2021). Virtual reality relaxation for reducing perceived stress of intensive care nurses during the COVID-19 pandemic. <i>Frontiers in Psychology</i>, <i>12</i>, 706527.
+    <a href="https://doi.org/10.3389/fpsyg.2021.706527" target="_blank" rel="noopener noreferrer" class="text-ink underline hover:text-magenta break-all">https://doi.org/10.3389/fpsyg.2021.706527</a>
+  </p>
+          </article>
+          
+          <aside class="flex flex-col items-center justify-end relative h-full mt-10 md:mt-0" aria-label="Reflexión de Sofía">
+            <div class="speech-bubble relative z-10 mb-[-15px] p-5 border-[4px] border-black rounded-[30px] bg-white text-black text-[14px] font-medium text-center shadow-md w-full max-w-[320px]">
+              Encontré dos investigaciones y ambas son estadísticamente significativas. El problema es que solo puedo implementar una intervención.
+            </div>
+            <img class="w-[220px] md:w-[320px] h-auto object-contain relative z-0" loading="lazy" alt="Sofía pensativa" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Sofia%20pensativa-e%20(1).png?raw=true">
+          </aside>
+        </div>
+        <!-- RECORRIDO EN CUATRO PASOS -->
+        <div class="max-w-[1100px] mx-auto mt-12 p-6 md:p-8 bg-slate-50 border-l-[8px] border-magenta rounded-r-[24px] rounded-l-md shadow-sm">
+          <p class="text-black text-base md:text-lg leading-relaxed m-0">
+            Para comparar ambas intervenciones y fundamentar una recomendación, haremos un recorrido en
+            <strong>cuatro pasos</strong>:
+            primero, <strong>repasaremos brevemente qué informa una prueba de hipótesis</strong> cuando leemos un artículo;
+            después, <strong>conoceremos qué es el tamaño del efecto</strong> y qué medidas suelen reportar los estudios;
+            luego, <strong>practicaremos su lectura e interpretación</strong> en una tabla de resultados real;
+            y finalmente, <strong>aplicaremos</strong> estos criterios al caso de Sofía.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN: PUNTO DE PARTIDA -->
+    <section id="punto-partida" data-view="punto-partida" class="view-section bg-white pb-0" role="region" hidden aria-hidden="true" aria-labelledby="partida-title">
+      <div class="w-[min(1050px,100%)] mx-auto pt-[94px] px-5">
+        <header class="flex items-center gap-4 max-w-[900px] mx-auto mb-6">
+          <img class="w-[70px] h-[70px] object-contain shrink-0 mix-blend-multiply" loading="lazy" alt="Icono personaje" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Punto%20de%20partida-bueno.png?raw=true">
+          <div>
+            <p class="mb-1 text-magenta font-black text-xs tracking-widest uppercase">PUNTO DE PARTIDA...</p>
+            <h2 id="partida-title" class="m-0 text-ink font-heading font-black text-3xl md:text-5xl leading-tight">¿Recuerdas cómo funciona una prueba de hipótesis?</h2>
+          </div>
+        </header>
+ <!-- TEXTO INTRODUCTORIO -->
+         <div class="max-w-[900px] mx-auto mb-6">
+          <p class="text-ink text-base md:text-lg font-normal leading-relaxed m-0">
+            Antes de abordar el tamaño del efecto, repasaremos brevemente la prueba de hipótesis para entender por qué el valor p de ambos estudios no basta al interpretar resultados.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] items-center gap-8 max-w-[1000px] mx-auto mb-12">
+          <aside class="flex flex-col items-center">
+            <div class="relative p-4 border-[3px] border-ink rounded-xl bg-white text-ink text-sm md:text-[15px] font-bold text-center shadow-sm w-full">
+              Cuando analizamos una investigación, siempre partimos de dos posibles explicaciones.
+              <div class="absolute -bottom-[10px] right-10 w-5 h-5 border-b-[3px] border-r-[3px] border-ink bg-white transform rotate-45"></div>
+            </div>
+            <img class="w-[180px] md:w-[200px] mt-4 object-contain rounded-t-full mix-blend-multiply" loading="lazy" alt="Sofía" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Sofia%20cuaderno.png?raw=true">
+          </aside>
+          
+          <div class="grid grid-cols-[1fr_1.5fr_1.5fr] gap-2 text-center text-[10px] md:text-xs font-black tracking-wide">
+            <div class="bg-gray-200 text-ink py-3 px-2 flex items-center justify-center">HIPÓTESIS</div>
+            <div class="bg-magenta text-white py-3 px-2 flex items-center justify-center">¿QUÉ PLANTEA?</div>
+            <div class="bg-[#d44c88] text-white py-3 px-2 flex items-center justify-center">EN EL CASO DE SOFÍA</div>
+            
+            <div class="bg-gray-100 border border-gray-300 py-4 px-2 flex items-center justify-center">HIPÓTESIS NULA (H0)</div>
+            <div class="border border-magenta py-4 px-2 flex items-center justify-center font-bold text-ink">No existe un efecto o diferencia real.</div>
+            <div class="border border-magenta py-4 px-2 flex items-center justify-center font-bold text-ink text-left">Los ejercicios de relajación acompañados con la realidad virtual no reducen el estrés del personal sanitario.</div>
+            
+            <div class="bg-gray-100 border border-gray-300 py-4 px-2 flex items-center justify-center">HIPÓTESIS ALTERNATIVA (H1)</div>
+            <div class="border border-magenta py-4 px-2 flex items-center justify-center font-bold text-ink">Sí existe un efecto o diferencia real.</div>
+            <div class="border border-magenta py-4 px-2 flex items-center justify-center font-bold text-ink text-left">Los ejercicios de relajación acompañados con la realidad virtual si reducen el estrés del personal sanitario.</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 max-w-[850px] mx-auto mb-6">
+          <img class="w-12 h-12 md:w-14 md:h-14 object-contain mix-blend-multiply shrink-0" loading="lazy" alt="Icono foco" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Foco-circulo.png?raw=true">
+          <p class="text-ink text-sm md:text-base m-0 text-justify">Es importante recordar que buscamos diferencias que sean estadísticamente significativas utilizando los siguientes criterios:</p>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-6 max-w-[800px] mx-auto mb-10">
+          <button onclick="abrirModal('significancia')" class="bg-plum hover:bg-wine text-white font-black text-sm md:text-base rounded-full py-5 px-8 md:px-12 shadow-lg transition-transform hover:scale-105 focus:outline-none">Nivel de significancia (α)
+            <i class="ph-fill ph-cursor-click text-xl shrink-0" aria-hidden="true"></i>
+          </button>
+          <button onclick="abrirModal('valor-p')" class="bg-plum hover:bg-wine text-white font-black text-sm md:text-base rounded-full py-5 px-8 md:px-12 shadow-lg transition-transform hover:scale-105 focus:outline-none">El valor p
+            <i class="ph-fill ph-cursor-click text-xl shrink-0" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="max-w-[900px] mx-auto mb-12">
+          <p class="text-ink text-sm md:text-base leading-relaxed text-justify">
+            Recuerda que si <strong>el valor p es menor al nivel de significancia establecido (α= .05)</strong>, se rechaza la hipótesis nula, por lo que el resultado es estadísticamente significativo. 
+          </p>
+        </div>
+
+        <article class="relative max-w-[900px] mx-auto mb-12 mt-20 pt-8 px-3 md:px-10 pb-8 border-[3px] border-[#b0105b] rounded-[24px] bg-white shadow-md">
+          <div class="absolute -top-14 left-4 z-10 pointer-events-none">
+          </div>
+         <!-- NUEVO TÍTULO INTEGRADO -->
+            <h3 class="text-[#b0105b] font-heading font-black text-xl md:text-2xl mb-3 mt-0">
+              Lo que sabe Sofía hasta el momento es...
+            </h3>
+          <div class="relative z-10">
+            <ul class="grid gap-3 m-0 pl-5 list-disc text-ink text-sm md:text-[15px] font-normal leading-relaxed text-justify">
+              <li>El primer estudio reportó un valor p = .018, mientras que el segundo obtuvo un valor p &lt; .005.</li>
+              <li>Ambos números son menores a .05, por lo que ambas intervenciones redujeron el estrés de forma estadísticamente significativa.</li>
+            </ul>
+            <p class="mt-4 text-ink text-sm md:text-[15px] font-normal leading-relaxed text-justify">
+              Sin embargo, el valor p del segundo estudio fue más pequeño, por lo que ¿se podría afirmar que la intervención del segundo estudio funciona mejor? 
+            </p>
+          </div>
+        </article>
+
+        <div class="max-w-[900px] mx-auto mb-10">
+          <p class="text-ink text-sm md:text-base leading-relaxed text-justify">
+            Al leer ambos reportes, podría parecer que la segunda intervención funcionó mejor solo por tener un valor p más pequeño, una interpretación frecuente que va más allá de lo que el <i>valor p</i> informa. Aunque, en general, <strong>cuanto más se aleja el <i>valor p</i> de .05 hacia valores más pequeños</strong>, la probabilidad de que el resultado sea producto del azar disminuye. Esto <strong>no significa que el efecto encontrado sea automáticamente más grande, importante o útil, más bien</strong> se debe a que el valor p depende de distintos factores, entre ellos:
+          </p>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto mb-16">
+          <button onclick="abrirModal('evento')" class="bg-plum hover:bg-wine text-white font-black text-sm rounded-3xl py-6 px-6 shadow-lg transition-transform hover:scale-105 flex-1 min-w-[200px] max-w-[250px] focus:outline-none">Magnitud de la<br>diferencia observada
+            <i class="ph-fill ph-cursor-click text-white shrink-0 ml-4" aria-hidden="true"></i>
+          </button>
+          <button onclick="abrirModal('error')" class="bg-plum hover:bg-wine text-white font-black text-sm rounded-3xl py-6 px-6 shadow-lg transition-transform hover:scale-105 flex-1 min-w-[200px] max-w-[250px] focus:outline-none">El error estándar
+            <i class="ph-fill ph-cursor-click text-white shrink-0 ml-4" aria-hidden="true"></i>
+          </button>
+          <button onclick="abrirModal('muestra')" class="bg-plum hover:bg-wine text-white font-black text-sm rounded-3xl py-6 px-6 shadow-lg transition-transform hover:scale-105 flex-1 min-w-[200px] max-w-[250px] focus:outline-none">Tamaño de<br>la muestra<br>
+            <i class="ph-fill ph-cursor-click text-white shrink-0 ml-4" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <section class="max-w-[900px] mx-auto pb-16" aria-labelledby="partida-conclusion-titulo">
+          <h3 id="partida-conclusion-titulo" class="text-ink font-heading font-black text-3xl md:text-4xl leading-none mb-6">¿Qué podemos concluir?</h3>
+          <div class="grid grid-cols-[120px_1fr] items-center gap-6">
+            <img class="w-28 h-28 object-cover border-[4px] border-magenta rounded-full" loading="lazy" alt="Mujer concluyendo" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Sofia%20cuadernO-CIRCULO.png?raw=true">
+            <div class="text-ink text-sm md:text-base leading-relaxed text-justify">
+              <p class="mb-3">El valor p es muy útil para descartar la casualidad, pero no debe utilizarse para comparar estudios entre sí. Un valor p pequeño puede deberse simplemente a una muestra más grande.</p>
+              <p class="font-bold">Para comparar qué intervención tuvo un mayor impacto en la realidad, el valor p por sí solo no proporciona la información necesaria.</p>
+            </div>
+          </div>
+        </section>
+      </div> <!-- Cierra el contenedor de 1050px -->
+
+    </section>
+
+    <!-- SECCIÓN: ¿QUÉ ES EL TAMAÑO DEL EFECTO? (Misión 05) -->
+    <section id="decision-final" data-view="decision-final" class="view-section w-full min-h-screen pt-[104px] pb-0 bg-white" role="tabpanel" aria-hidden="true" aria-labelledby="decision-title">
+      <div class="w-[min(1050px,100%)] mx-auto px-5">
+        
+        <p class="mb-2 text-magenta text-xs font-black tracking-widest uppercase">Punto de partida...</p>
+        <h2 id="decision-title" class="m-0 mb-10 text-ink font-heading font-black text-3xl md:text-5xl leading-tight">¿Qué es el tamaño del efecto?</h2>
+
+        <!-- BLOQUE: SOFÍA Y LO QUE SABEMOS -->
+        <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] items-start gap-10 max-w-[1050px] mx-auto mb-12">
+          
+          <aside class="flex flex-col items-center mt-4">
+            <div class="relative p-6 border-[3px] border-ink rounded-2xl bg-white text-ink text-sm md:text-[15px] font-bold text-center shadow-sm w-full font-sans">
+              Ahora entiendo que no puedo comparar los estudios únicamente por su valor p. Ambos encontraron evidencia de que la realidad virtual reduce el estrés, pero todavía no sé cuál intervención produjo un cambio mayor.
+              <div class="absolute -bottom-[14px] right-12 w-6 h-6 border-b-[3px] border-r-[3px] border-ink bg-white transform rotate-45"></div>
+            </div>
+            <img class="w-[160px] md:w-[180px] mt-6 object-contain mix-blend-multiply" loading="lazy" alt="Sofía pensando" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Sofia%20pensando%20azul.png?raw=true">
+          </aside>
+          
+          <div class="pt-2">
+            <h3 class="text-ink font-heading font-black text-2xl md:text-3xl mb-5 uppercase">¿Qué es lo que sabemos hasta ahora?</h3>
+            <p class="text-ink text-sm md:text-base leading-relaxed text-justify mb-5 font-sans">
+              Hasta este momento hemos utilizado el valor p, para responder una pregunta muy específica:<br>
+              <strong class="block mt-2">¿Existe evidencia suficiente para pensar que el efecto observado no se debe únicamente a la variación esperada al trabajar con una muestra?</strong>
+            </p>
+            <p class="text-ink text-sm md:text-base leading-relaxed text-justify mb-8 font-sans">
+              Sin embargo, esa no es la única pregunta que interesa al interpretar una investigación. Una vez que sabemos que el efecto probablemente existe, surge una nueva cuestión:<br>
+              <strong class="block mt-2">¿Qué tan grande es ese efecto?</strong>
+            </p>
+            <div class="flex items-center gap-5 bg-[#f8e6ee] p-5 md:p-6 rounded-r-2xl rounded-l-sm border-l-[8px] border-magenta shadow-sm">
+              <img class="w-12 h-12 md:w-16 md:h-16 object-contain mix-blend-multiply shrink-0" loading="lazy" alt="Icono foco" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Foco-libreta.png?raw=true">
+              <p class="text-ink text-sm md:text-base font-bold m-0 text-justify font-sans">
+                Sofía necesita una medida que le indique qué tan grande fue realmente el efecto de cada intervención.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- EXPLICACIÓN -->
+        <div class="max-w-[1000px] mx-auto mb-12">
+          <p class="text-ink text-sm md:text-base leading-relaxed text-justify mb-5 font-sans">
+            Esa medida se conoce como <strong>tamaño del efecto (effect size)</strong>. Mientras que el valor p nos ayuda a saber si los datos proporcionan evidencia suficiente para considerar que existe un efecto o una diferencia, el tamaño del efecto nos indica <strong>qué tan grande es esa diferencia o qué tan fuerte es la relación entre las variables.</strong> 
+          </p>
+          <p class="text-ink text-sm md:text-base leading-relaxed text-justify mb-10 font-sans">
+            En otras palabras, el valor p responde a la pregunta <em>"¿Hay evidencia de que existe un efecto?"</em>, mientras que el tamaño del efecto responde <em>"¿Qué tan grande o importante es ese efecto?"</em>.
+          </p>
+        </div>
+
+        <!-- RECUADRO ROJO Y EINSTEIN -->
+        <div class="relative max-w-[1000px] mx-auto mb-16 px-4 md:px-8">
+          <div class="flex flex-col lg:flex-row items-center lg:items-center gap-12 lg:gap-8">
+            <div class="w-full lg:w-[65%] border-[5px] border-[#c97471] rounded-[35px] p-6 md:p-8 bg-white relative z-10 shadow-sm mb-8 lg:mb-0">
+              <h3 class="text-ink font-heading font-black text-2xl md:text-3xl mb-4">Pero... ¿Qué es el Tamaño del efecto?</h3>
+      <p class="text-ink text-base md:text-lg leading-relaxed text-left font-sans mb-3">
+        Cohen definió el tamaño del efecto como:
+      </p>
+
+    <!-- DEFINICIÓN DESTACADA EN MEDIDA PROPORCIONADA -->
+<!-- RECUADRO COMPACTO DE LA DEFINICIÓN -->
+<blockquote class="w-fit bg-[#f8e6ee] border-l-4 border-magenta rounded-r-lg py-1.5 px-3 mb-3">
+  <p class="text-ink font-bold text-sm leading-snug text-left font-sans m-0">
+    “El grado en que el fenómeno está presente en la población”
+  </p>
+</blockquote>
+
+<p class="text-ink text-base leading-relaxed text-left font-sans m-0 pr-8 md:pr-24 pb-12 md:pb-6">
+  En otras palabras, es una <strong class="text-ink">medida estandarizada</strong> que cuantifica la magnitud de un fenómeno. Gracias a esto, los tamaños del efecto pueden compararse entre diferentes investigaciones, incluso si emplearon muestras o instrumentos distintos.
+</p>
+              <div class="absolute -bottom-10 -right-6 md:-bottom-12 md:-right-14 z-20 pointer-events-none">
+                <img src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Pizarron-removebg-preview.png?raw=true" alt="Emoji rojo con pizarrón" class="w-[140px] md:w-[170px] h-auto object-contain drop-shadow-md">
+              </div>
+            </div>
+            <div class="w-full lg:w-[35%] flex justify-center lg:justify-end">
+              <button onclick="abrirModal('combinacion')" class="group flex items-center justify-end gap-3 transition-transform hover:scale-105 focus:outline-none">
+                <div class="border-[4px] border-magenta rounded-[20px] rounded-br-sm p-3 md:p-4 bg-white text-left shadow-sm relative">
+                  <span class="text-magenta font-black text-[10px] md:text-[12px] leading-tight tracking-widest font-sans uppercase block">
+                    LA COMBINACIÓN<br>PERFECTA EN<br>INVESTIGACIÓN<br>
+                  </span>
+                </div>
+                <div class="shrink-0 relative">
+                  <img class="w-20 h-20 md:w-28 md:h-28 object-contain" alt="Emoji Einstein" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Einstein.png?raw=true">
+                </div>
+                <i class="ph-fill ph-cursor-click text-xl shrink-0" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SOFÍA INTRO A BOTONES -->
+        <div class="flex flex-col md:flex-row items-center md:items-start gap-6 max-w-[950px] mx-auto mb-10 mt-20">
+          <div class="shrink-0 bg-magenta rounded-full w-[110px] h-[110px] flex items-center justify-center overflow-hidden border-[4px] border-white shadow-md">
+            <img class="w-full h-full object-cover" alt="Sofía indicando" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Sofia%20cuadernO-CIRCULO.png?raw=true">
+          </div>
+          <div>
+            <p class="text-ink text-sm md:text-base leading-relaxed text-justify mb-4 font-sans">
+              Aunque todas <strong>las medidas de tamaño del efecto comparten el mismo propósito fundamental —cuantificar la magnitud, fuerza o importancia de un fenómeno más allá de la significancia estadística—</strong>, no todas se utilizan para el mismo objetivo. De manera general, las medidas del tamaño del efecto pueden agruparse en dos tipos; el primero es para comparar dos grupos, mientras que el segundo es para entender la asociación entre variables.
+            </p>
+            <p class="text-ink text-sm md:text-base leading-relaxed text-justify font-sans">
+              Haz clic en cada tarjeta para conocer la medida del tamaño del efecto que le corresponde y ver más detalles.
+            </p>
+          </div>
+        </div>
+
+        <!-- TARJETAS CONVERTIDAS EN BOTONES -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16 max-w-[950px] mx-auto">
+          
+          <button onclick="abrirModal('diferencias')" class="tarjeta-estudio bg-white border-[4px] border-[#da7688] rounded-[28px] p-6 shadow-md hover:shadow-xl transition-all hover:-translate-y-1 cursor-pointer text-left flex flex-col h-full focus:outline-none">
+    <h4 class="text-[#da7688] font-heading font-black text-lg text-center mb-3.5 uppercase leading-snug">
+      Comparación de dos grupos o mediciones</h4>
+  <div class="text-ink font-normal font-sans space-y-2.5">
+      <p class="m-0">
+        <strong class="font-bold text-ink">Objetivo del estudio:</strong> Analizar qué tan grande es la diferencia en un puntaje numérico entre dos grupos distintos o entre dos mediciones de un mismo grupo.
+      </p>
+      <div class="pt-2.5 border-t border-[#da7688]/30">
+        <p class="font-bold text-ink mb-1.5">
+          Ejemplos de preguntas de investigación que usan la <i>d</i> de Cohen:
+        </p>
+        <ul class="space-y-1.5 m-0 pl-0 list-none">
+          <li class="flex items-start gap-2">
+            <span class="text-[#da7688] font-bold shrink-0">→</span>
+            <span>¿Qué tanto disminuyó la ansiedad después de la intervención comparado con el grupo control?</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-[#da7688] font-bold shrink-0">→</span>
+            <span>¿Qué tanto difiere el agotamiento laboral entre personal sanitario de turno diurno y nocturno?</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-auto pt-3 flex justify-end">
+      <i class="ph-fill ph-cursor-click text-xl text-[#da7688]" aria-hidden="true"></i>
+    </div>
+          </button>
+<!-- TARJETA 2: COMPARACIÓN DE TRES O MÁS GRUPOS -->
+  <button onclick="abrirModal('asociacion')" class="tarjeta-estudio bg-white border-[4px] border-[#2b4c7e] rounded-[28px] p-6 shadow-md hover:shadow-xl transition-all hover:-translate-y-1 cursor-pointer text-left flex flex-col h-full focus:outline-none">
+    <h4 class="text-[#2b4c7e] font-heading font-black text-lg text-center mb-3.5 uppercase leading-snug">
+      Comparación de tres o más grupos
+    </h4>
+
+    <div class="text-ink font-normal font-sans space-y-2.5">
+      <p class="m-0">
+        <strong class="font-bold text-ink">Objetivo del estudio:</strong> Comparar tres o más grupos al mismo tiempo para saber qué tanto de las diferencias en un puntaje se explica por el grupo o condición al que pertenecen las personas.
+      </p>
+
+      <ul class="list-disc pl-4 space-y-1.5 m-0">
+        <li>
+          <strong class="font-bold text-ink">VI (categórica, 3 o más categorías que puede ser nominal u ordinal) y la VD (cuantitativa, ej. puntaje de estrés o agotamiento).</strong> 
+        </li>
+      </ul>
+
+      <div class="pt-2.5 border-t border-[#2b4c7e]/30">
+        <p class="font-bold text-ink mb-1.5">
+          Ejemplos de preguntas de investigación que usan la eta cuadrada:
+        </p>
+        <ul class="space-y-1.5 m-0 pl-0 list-none">
+          <li class="flex items-start gap-2">
+            <span class="text-[#2b4c7e] font-bold shrink-0">→</span>
+            <span>¿Qué tanto de las diferencias en el estrés se explica por la modalidad de intervención (presencial, en línea o híbrida)?</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-[#2b4c7e] font-bold shrink-0">→</span>
+            <span>¿Qué tanto de las diferencias en el agotamiento se explica por el nivel de experiencia laboral (baja, media o alta)?</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-auto pt-3 flex justify-end">
+      <i class="ph-fill ph-cursor-click text-xl text-[#2b4c7e]" aria-hidden="true"></i>
+    </div>
+  </button>
+        </div>
+      </div>
+
+       <!-- NUEVA SECCIÓN: ¿QUÉ PODEMOS CONCLUIR? -->
+        <div class="max-w-[950px] mx-auto mb-16 px-4 lg:px-8">
+          
+          <!-- Fila Superior: Sofía y Texto -->
+          <div class="flex flex-col md:flex-row items-center md:items-start gap-8 mb-12">
+            <!-- Imagen Sofía Círculo Magenta -->
+            <div class="shrink-0 w-[140px] h-[140px] md:w-[160px] md:h-[160px] rounded-full bg-[#c2005d] flex items-center justify-center overflow-hidden border-[4px] border-white shadow-md">
+              <!-- Reemplaza con la URL correcta de tu imagen de Sofía en círculo magenta -->
+              <img src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Sofia%20cuadernO-CIRCULO.png?raw=true" alt="Sofía concluyendo" class="w-full h-full object-cover bg-white">
+            </div>
+            
+            <!-- Texto de Conclusión -->
+            <div class="flex-1">
+              <h3 class="text-ink font-heading font-black text-2xl md:text-3xl mb-4 text-center md:text-left">¿Qué podemos concluir?</h3>
+              <p class="text-ink text-sm md:text-base mb-2 font-sans">Con el tamaño del efecto permite:</p>
+              <ul class="list-disc pl-5 text-ink text-sm md:text-base leading-relaxed font-sans space-y-1">
+                <li>Comparar estudios, ya que es una medida estandarizada.</li>
+                <li>Reemplaza la decisión de "sí/no significativo" por una escala de magnitud (pequeño, medio, grande).</li>
+                <li>Evita la falacia de asumir que "estadísticamente significativo" equivale a "grande" o "importante".</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Fila Inferior: Botón Morado con Foco -->
+          <div class="flex justify-center">
+            <button onclick="abrirModal('conclusion-final')" class="group flex items-center bg-[#4a0033] hover:bg-[#310022] transition-colors rounded-[20px] p-4 md:p-6 shadow-lg max-w-[600px] w-full focus:outline-none">
+              <!-- Reemplaza con la URL correcta de tu imagen del foco -->
+              <img src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Demostracion%20(1).png?raw=true" alt="Foco" class="w-[70px] md:w-[90px] h-auto object-contain mr-6 group-hover:scale-105 transition-transform">
+              <span class="text-white font-black text-lg md:text-xl uppercase tracking-widest text-left font-sans leading-tight">
+                CONECTANDO PUNTOS
+              </span>
+              <i class="ph-fill ph-cursor-click text-white text-4xl shrink-0 ml-8" aria-hidden="true"></i>
+            </button>
+          </div>
+
+        </div> <!-- Cierra nueva sección -->
+
+        </div>
+      </div>
+    </section>
+
+<!-- NUEVA SECCIÓN -->
+<!-- SECCIÓN: APLICACIÓN -->
+<section id="aplicacion" data-view="aplicacion" class="view-section w-full min-h-screen pt-[104px] pb-16 px-5 bg-white" role="tabpanel" hidden aria-hidden="true" aria-labelledby="aplicacion-title">
+  <div class="w-[min(1100px,100%)] mx-auto">
+
+    <!-- ENCABEZADO CON IMAGEN AL LADO DEL TÍTULO -->
+    <header class="flex flex-col sm:flex-row items-center gap-4 md:gap-6 mb-8">
+      <!-- Cambia el enlace si deseas otra imagen -->
+      <img
+        src="https://raw.githubusercontent.com/papimeunam26/-tamano-del-efecto/4138a271a9b7dd21dcf85424855e9e307c402df1/Aplicacion.svg"
+        alt="Ilustración de resolución del caso empírico"
+        class="w-20 h-20 md:w-24 md:h-24 object-contain shrink-0 mix-blend-multiply"
+        loading="lazy">
+      <div class="text-center sm:text-left">
+        <p class="mb-1 text-magenta text-xs font-black tracking-widest uppercase">Vamos al punto</p>
+        <h2 id="aplicacion-title" class="m-0 text-ink font-heading font-black text-3xl md:text-5xl leading-tight">
+          Resolución del caso empírico
+        </h2>
+      </div>
+    </header>
+
+    <!-- INSTRUCCIONES -->
+    <div class="mb-8">
+      <p class="text-black text-sm md:text-base leading-relaxed mb-4 font-sans">
+        Ha llegado el momento de integrar lo aprendido. Sofía está redactando su recomendación para el comité directivo del hospital y necesita tu criterio metodológico para interpretar correctamente los datos de ambos estudios.
+      </p>
+      <ul class="text-ink text-sm md:text-base leading-relaxed font-sans space-y-1.5 list-disc pl-5 m-0">
+        <li>Consulta el <strong>panel de evidencia</strong> disponible en todo momento arriba del cuestionario.</li>
+        <li>Responde cada una de las 6 preguntas seleccionando la opción estadísticamente más rigurosa.</li>
+        <li>Si te equivocas, revisa la pista y vuelve a intentarlo; necesitas acertar cada pregunta para avanzar y desbloquear el cierre del caso.</li>
+      </ul>
+    </div>
+
+    <!-- 1. PANEL DE EVIDENCIA SIEMPRE DISPONIBLE -->
+    <section aria-label="Panel de evidencia de los estudios" class="mb-10 rounded-[28px] border-[3px] border-ink bg-white shadow-md overflow-hidden">
+      <div class="bg-ink text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <i class="ph-fill ph-table text-2xl text-[#f8e6ee] shrink-0" aria-hidden="true"></i>
+          <h3 class="font-heading font-bold text-lg md:text-xl m-0 text-white">
+            Panel de evidencia: Resultados para consulta
+          </h3>
+        </div>
+
+        <!-- Pestañas del panel de evidencia -->
+        <div role="tablist" aria-label="Seleccionar estudio a consultar" class="flex flex-wrap gap-2">
+          <button type="button" role="tab" data-evidence-tab="estudio1" aria-selected="true"
+            class="evidence-tab-btn px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold bg-magenta text-white border-2 border-magenta transition-colors cursor-pointer">
+            Estudio 1 (Tabla 1)
+          </button>
+          <button type="button" role="tab" data-evidence-tab="estudio2" aria-selected="false"
+            class="evidence-tab-btn px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold bg-white text-ink border-2 border-white hover:bg-[#f8e6ee] transition-colors cursor-pointer">
+            Estudio 2 (Reporte)
+          </button>
+          <button type="button" role="tab" data-evidence-tab="ambos" aria-selected="false"
+            class="evidence-tab-btn px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold bg-white text-ink border-2 border-white hover:bg-[#f8e6ee] transition-colors cursor-pointer">
+            Ver ambos
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 md:p-7 space-y-7 bg-white">
+        <!-- ESTUDIO 1: TABLA 1 EN FORMATO APA 7 ESTRICTO -->
+        <div id="panel-estudio1" class="space-y-3">
+          <div>
+            <p class="font-bold text-black text-base m-0">Tabla 1</p>
+            <p class="italic text-black text-sm md:text-base m-0">
+              Resultados descriptivos y prueba t para muestras pareadas del Estudio 1 (antes y después de la intervención de realidad virtual)
+            </p>
+          </div>
+
+          <div class="w-full overflow-x-auto pb-2">
+            <table class="tabla-apa">
+              <thead>
+                <tr>
+                  <th scope="col">Variable</th>
+                  <th scope="col"><i>n</i></th>
+                  <th scope="col">Pre <i>M</i> (<i>DE</i>)</th>
+                  <th scope="col">Post <i>M</i> (<i>DE</i>)</th>
+                  <th scope="col"><i>M</i>Δ</th>
+                  <th scope="col">IC 95 % para Δ</th>
+                  <th scope="col"><i>t</i> (<i>gl</i>)</th>
+                  <th scope="col"><i>p</i></th>
+                  <th scope="col"><i>d</i> de Cohen</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Salud psicológica general (1–4)</td>
+                  <td>54</td>
+                  <td>2.54 (0.79)</td>
+                  <td>2.76 (0.91)</td>
+                  <td>−0.22</td>
+                  <td>[−0.40, −0.05]</td>
+                  <td>−2.57 (53)</td>
+                  <td>&lt; .05</td>
+                  <td>0.63</td>
+                </tr>
+                <tr class="bg-[#f8e6ee]/75 font-bold">
+                  <td>Estrés (0–4)</td>
+                  <td>54</td>
+                  <td>1.15 (0.80)</td>
+                  <td>1.01 (0.72)</td>
+                  <td>0.15</td>
+                  <td>[0.03, 0.26]</td>
+                  <td>2.43 (53)</td>
+                  <td>.018</td>
+                  <td>0.43</td>
+                </tr>
+                <tr>
+                  <td>Ansiedad (0–3)</td>
+                  <td>37</td>
+                  <td>0.57 (0.74)</td>
+                  <td>0.49 (0.72)</td>
+                  <td>−0.10</td>
+                  <td>[−0.27, 0.08]</td>
+                  <td>−1.13 (36)</td>
+                  <td><i>ns</i></td>
+                  <td>0.51</td>
+                </tr>
+                <tr>
+                  <td>Depresión</td>
+                  <td>37</td>
+                  <td>0.46 (0.70)</td>
+                  <td>0.32 (0.57)</td>
+                  <td>−0.03</td>
+                  <td>[−0.19, 0.14]</td>
+                  <td>−0.33 (36)</td>
+                  <td><i>ns</i></td>
+                  <td>0.50</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="nota-academica m-0">
+            <i>Nota.</i> <i>n</i> corresponde al número de pares de observaciones completas (en Ansiedad y Depresión, los estadísticos descriptivos previos corresponden a <i>n</i> = 54 y los posteriores y pareados a <i>n</i> = 37). <i>M</i>Δ = diferencia media entre las mediciones previa y posterior; IC = intervalo de confianza; <i>gl</i> = grados de libertad; <i>ns</i> = no significativo (<i>p</i> &gt; .05). Criterios de referencia de Cohen (1988) para <i>d</i>: 0.20 = pequeño, 0.50 = mediano, 0.80 = grande.
+          </p>
+        </div>
+
+        <!-- ESTUDIO 2: REPORTE NARRATIVO EN FORMATO APA 7 -->
+        <div id="panel-estudio2" class="hidden rounded-2xl border-2 border-plum/30 bg-[#f8e6ee]/35 p-5 md:p-6 space-y-3">
+          <h4 class="font-heading font-black text-ink text-lg md:text-xl m-0">
+            Resultados del Estudio 2 (sesiones con VRelax)
+          </h4>
+          <p class="text-black text-sm md:text-base leading-relaxed m-0">
+            Tras las sesiones de realidad virtual (<i>n</i> = 86), el estrés percibido medido con la Escala Visual Analógica (VAS, 0–100) disminuyó un 39.9 %. El nivel promedio pasó de <i>M</i> = 35.2 (<i>DE</i> = 24.3) antes de la intervención a <i>M</i> = 21.1 (<i>DE</i> = 21.1) después de ella. Esta reducción (<i>M</i>Δ = 14.0, <i>DE</i> = 13.3, IC 95 % [10.8, 17.3]) fue estadísticamente significativa, <i>t</i> = 8.60, <i>p</i> &lt; .005, con un tamaño del efecto de magnitud mediana a grande (<i>d</i> = 0.72; valor exacto reportado: 0.715).
+          </p>
+          <p class="nota-academica m-0">
+            <i>Nota.</i> Criterios de referencia de Cohen (1988) para <i>d</i>: 0.20 = pequeño, 0.50 = mediano, 0.80 = grande.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CUESTIONARIO DE APLICACIÓN (6 PREGUNTAS CON AVANCE BLOQUEADO) -->
+    <div id="quiz-widget" class="bg-white border-[4px] border-magenta/40 rounded-[30px] p-6 md:p-8 shadow-sm">
+
+      <!-- Barra de progreso -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-ink/15">
+        <span id="quiz-progress-text" class="text-ink font-black text-sm uppercase tracking-wider">
+          Pregunta 1 de 6
+        </span>
+        <div class="flex items-center gap-2" aria-hidden="true">
+          <div id="dot-0" class="w-3.5 h-3.5 rounded-full bg-magenta transition-colors"></div>
+          <div id="dot-1" class="w-3.5 h-3.5 rounded-full bg-ink/20 transition-colors"></div>
+          <div id="dot-2" class="w-3.5 h-3.5 rounded-full bg-ink/20 transition-colors"></div>
+          <div id="dot-3" class="w-3.5 h-3.5 rounded-full bg-ink/20 transition-colors"></div>
+          <div id="dot-4" class="w-3.5 h-3.5 rounded-full bg-ink/20 transition-colors"></div>
+          <div id="dot-5" class="w-3.5 h-3.5 rounded-full bg-ink/20 transition-colors"></div>
+        </div>
+      </div>
+
+      <!-- Enunciado de la pregunta activa -->
+      <h3 id="quiz-question" class="text-ink font-heading font-black text-xl md:text-2xl mb-6 leading-snug"></h3>
+
+      <!-- Opciones de respuesta -->
+      <div id="quiz-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <!-- Caja de pista o retroalimentación -->
+      <div id="quiz-feedback" class="hidden mt-6 p-5 rounded-2xl border-2 space-y-2" role="status" aria-live="polite">
+        <div class="flex items-center gap-2.5">
+          <i id="feedback-icon" class="text-2xl shrink-0" aria-hidden="true"></i>
+          <h4 id="feedback-title" class="font-black text-base md:text-lg m-0"></h4>
+        </div>
+        <p id="feedback-text" class="text-black text-sm md:text-base font-normal m-0 leading-relaxed"></p>
+      </div>
+
+      <!-- Botón de avance condicionado -->
+      <div class="mt-6 flex justify-end">
+        <button id="quiz-next-btn" type="button" disabled
+          class="inline-flex items-center justify-center gap-2 bg-magenta hover:bg-plum text-white font-black text-sm md:text-base py-3.5 px-8 rounded-full shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-magenta cursor-pointer">
+          <span id="quiz-next-label">Siguiente pregunta</span>
+          <i class="ph-bold ph-arrow-right text-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- AVISO DE BLOQUEO MIENTRAS FALTEN PREGUNTAS -->
+    <div id="aviso-bloqueo-quiz" class="mt-6 flex items-center gap-3 p-4 md:p-5 rounded-2xl bg-[#f8e6ee] border-2 border-magenta text-ink shadow-sm">
+      <i class="ph-fill ph-lock-simple text-2xl text-magenta shrink-0" aria-hidden="true"></i>
+      <p class="m-0 text-sm md:text-base font-bold text-ink">
+        Responde correctamente todas las preguntas del cuestionario para desbloquear la resolución del caso y continuar con el recurso.
+      </p>
+    </div>
+
+    <!-- 3. TARJETA DE CIERRE (OCULTA HASTA ACERTAR LAS 6 PREGUNTAS) -->
+    <article id="resolucion-sofia" class="hidden mt-10 p-6 md:p-8 rounded-[30px] border-[4px] border-ink bg-white shadow-lg fade-in">
+      <div class="flex flex-col md:flex-row items-center md:items-start gap-6 mb-6">
+        <img
+          src="https://raw.githubusercontent.com/papimeunam26/-tamano-del-efecto/f68ef8ce040aefe970c7bd4f16cdf03ed3b4cb86/Celebrasola.svg"
+          alt="Sofía resolviendo su recomendación"
+          class="w-32 md:w-40 h-auto object-contain shrink-0"
+          loading="lazy">
+        <div>
+          <p class="text-magenta font-black text-xs uppercase tracking-widest mb-1">Resolución desbloqueada</p>
+          <h3 class="text-ink font-heading font-black text-2xl md:text-3xl mb-3 mt-0 leading-tight">
+            ¿Cómo resuelve Sofía su recomendación ante el hospital?
+          </h3>
+          <p class="text-black text-sm md:text-base leading-relaxed m-0">
+            Tras contrastar la Tabla 1 del Estudio 1 con el reporte del Estudio 2, <strong>Sofía propone priorizar la intervención del Estudio 2 (VRelax) como primera opción para evaluar en el comité</strong>, sustentando su postura en los tres pilares de la Práctica Basada en la Evidencia (APA, 2006) y no únicamente en la estadística:
+          </p>
+        </div>
+      </div>
+
+      <ol class="list-decimal pl-6 space-y-4 text-black text-sm md:text-base leading-relaxed m-0">
+        <li>
+          <strong class="text-ink">Evidencia científica y sus límites:</strong> Aunque ambas intervenciones mostraron reducciones estadísticamente significativas del estrés (<i>p</i> &lt; .05), la <i>d</i> de Cohen permitió compararlas en una métrica común: el Estudio 2 reportó una reducción de mayor magnitud (<i>d</i> = 0.72; 39.9 % menos estrés percibido) frente al Estudio 1 (<i>d</i> = 0.43). No obstante, Sofía advierte al comité que ambos son diseños pre-post sin grupo control y que el Estudio 2 se probó solo en enfermeras, por lo que el efecto real en todo el hospital deberá monitorearse.
+        </li>
+        <li>
+          <strong class="text-ink">Juicio profesional y viabilidad:</strong> Evaluará junto con el comité si el presupuesto y la logística del hospital permiten sostener la aplicación móvil y los visores del Estudio 2, o si la sesión breve de 10 minutos del Estudio 1 resulta más viable en ciertos turnos.
+        </li>
+        <li>
+          <strong class="text-ink">Características y preferencias del personal:</strong> Antes de la implementación definitiva, Sofía recomienda consultar la disponibilidad de tiempo y la aceptación de estas herramientas entre las distintas áreas del personal sanitario.
+        </li>
+      </ol>
+    </article>
+
+  </div>
+</section>
+
+  <!-- SECCIÓN: INTEGRACIÓN -->
+    <section id="integracion" data-view="integracion" class="view-section w-full min-h-screen pt-[104px] pb-16 px-5 bg-white" role="tabpanel" aria-hidden="true" aria-labelledby="integracion-title">
+      <div class="w-[min(900px,100%)] mx-auto">
+        
+        <!-- Encabezado -->
+        <header class="flex items-center gap-4 mb-6">
+          <div class="w-16 h-16 rounded-full bg-[#f8e6ee] flex items-center justify-center shrink-0 shadow-sm border-2 border-magenta">
+            <img src="https://raw.githubusercontent.com/papimeunam26/-tamano-del-efecto/d66904a869a49403a3ae6ebbda90e97c7e348861/Integremos.svg" alt="Sofía Integración" class="w-full h-full object-cover rounded-full">
+          </div>
+          <h2 id="integracion-title" class="m-0 text-ink font-heading font-black text-3xl md:text-5xl leading-tight">Integremos los puntos</h2>
+        </header>
+
+        <!-- Instrucciones -->
+        <p class="text-ink text-sm md:text-base leading-relaxed mb-4 font-sans text-justify">
+          Después de acompañar a Sofía en su análisis, ¿cómo le explicarías a un colega la importancia de reportar el <strong>Tamaño del Efecto</strong> junto con el <strong>valor p</strong> para tomar decisiones basadas en evidencia?
+        </p>
+        <p class="text-slate-600 text-[13px] md:text-sm leading-relaxed mb-6 font-sans text-justify">
+          Ingresa tu respuesta en el cuadro de texto. Expresar tus ideas por escrito puede ayudarte a comprender mejor los conceptos y a reflexionar sobre ellos. Tu respuesta será únicamente para tu consulta personal, así que asegúrate de guardarla para revisarla cuando lo necesites.
+        </p>
+
+        <!-- Área de texto y botones -->
+        <div class="mb-10">
+          <textarea id="texto-integracion" class="w-full h-[180px] p-4 rounded-xl border-2 border-magenta/60 focus:border-magenta focus:ring-4 focus:ring-magenta/10 outline-none resize-none font-sans text-ink text-sm md:text-base shadow-inner transition-all" placeholder="Escribe tu reflexión aquí..."></textarea>
+          <div class="text-right mt-1">
+            <span id="contador-caracteres" class="text-slate-400 text-xs font-medium">Caracteres restantes: 1000*</span>
+          </div>
+          
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+            <button id="btn-copiar" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-ink hover:bg-[#1a145e] text-white font-bold text-sm py-3 px-6 rounded-full transition-colors focus:outline-none">
+              <i class="ph-bold ph-copy text-lg"></i> <span id="texto-btn-copiar">Copiar respuesta</span>
+              <i class="ph-fill ph-cursor-click text-xl shrink-0" aria-hidden="true"></i>
+            </button>
+            <button id="btn-evaluar" class="w-full sm:w-auto bg-ink hover:bg-magenta text-white font-bold text-sm py-3 px-8 rounded-full transition-colors focus:outline-none shadow-md">
+              Evalúa tu razonamiento
+              <i class="ph-fill ph-cursor-click text-xl shrink-0" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        <!-- Sección de Autoevaluación (Oculta por defecto) -->
+        <div id="seccion-evaluacion" class="hidden opacity-0 transition-opacity duration-500">
+          <h3 class="text-ink font-heading font-black text-2xl mb-6">Evalúa tu razonamiento</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Criterio 1: Precisión vs Importancia -->
+            <label class="flex items-start gap-3 cursor-pointer group">
+              <div class="relative flex items-center justify-center w-6 h-6 mt-0.5 shrink-0">
+                <input type="checkbox" class="peer appearance-none w-5 h-5 border-2 border-magenta rounded-md checked:bg-magenta checked:border-magenta transition-colors cursor-pointer">
+                <i class="ph-bold ph-check text-white absolute text-xs opacity-0 peer-checked:opacity-100 pointer-events-none"></i>
+              </div>
+              <div class="text-sm md:text-[15px] text-slate-700 leading-relaxed font-sans">
+                <strong class="text-ink block mb-1">Precisión vs. Importancia.</strong> Mencionaste que el valor p indica si detectamos una diferencia con precisión (significancia estadística), pero el tamaño del efecto es lo que nos dice si esa diferencia es realmente importante en la práctica.
+              </div>
+            </label>
+            
+            <!-- Criterio 2: Error Estándar y Muestra (El reemplazo del "engaño") -->
+            <label class="flex items-start gap-3 cursor-pointer group">
+              <div class="relative flex items-center justify-center w-6 h-6 mt-0.5 shrink-0">
+                <input type="checkbox" class="peer appearance-none w-5 h-5 border-2 border-magenta rounded-md checked:bg-magenta checked:border-magenta transition-colors cursor-pointer">
+                <i class="ph-bold ph-check text-white absolute text-xs opacity-0 peer-checked:opacity-100 pointer-events-none"></i>
+              </div>
+              <div class="text-sm md:text-[15px] text-slate-700 leading-relaxed font-sans">
+                <strong class="text-ink block mb-1">El papel de la muestra y el error estándar.</strong> Explicaste que tener más participantes aporta más información, lo que reduce la incertidumbre (el error estándar) y vuelve a la prueba tan "nítida" que detecta diferencias minúsculas.
+              </div>
+            </label>
+
+            <!-- Criterio 3: Métrica correcta -->
+            <label class="flex items-start gap-3 cursor-pointer group">
+              <div class="relative flex items-center justify-center w-6 h-6 mt-0.5 shrink-0">
+                <input type="checkbox" class="peer appearance-none w-5 h-5 border-2 border-magenta rounded-md checked:bg-magenta checked:border-magenta transition-colors cursor-pointer">
+                <i class="ph-bold ph-check text-white absolute text-xs opacity-0 peer-checked:opacity-100 pointer-events-none"></i>
+              </div>
+              <div class="text-sm md:text-[15px] text-slate-700 leading-relaxed font-sans">
+                <strong class="text-ink block mb-1">Uso de la métrica adecuada.</strong> Identificaste que, para medir objetivamente la magnitud del cambio entre el antes y el después de la intervención, se debe utilizar la d de Cohen.
+              </div>
+            </label>
+
+            <!-- Criterio 4: Impacto clínico -->
+            <label class="flex items-start gap-3 cursor-pointer group">
+              <div class="relative flex items-center justify-center w-6 h-6 mt-0.5 shrink-0">
+                <input type="checkbox" class="peer appearance-none w-5 h-5 border-2 border-magenta rounded-md checked:bg-magenta checked:border-magenta transition-colors cursor-pointer">
+                <i class="ph-bold ph-check text-white absolute text-xs opacity-0 peer-checked:opacity-100 pointer-events-none"></i>
+              </div>
+              <div class="text-sm md:text-[15px] text-slate-700 leading-relaxed font-sans">
+                <strong class="text-ink block mb-1">Impacto en las decisiones.</strong> Argumentaste que apoyarse en el tamaño del efecto ayuda a reducir el error de tomar decisiones, como por ejemplo, implementar intervenciones que son estadísticamente precisas pero clínicamente no tendrían impacto importante en la realidad.
+              </div>
+            </label>
+          </div>
+        </div>
+    
+  </div>
+</section>
+
+<!-- SECCIÓN: REFERENCIAS Y CRÉDITOS -->
+<section id="referencias-creditos" data-view="referencias-creditos" class="view-section w-full min-h-screen pt-[104px] pb-16 px-5 bg-white" role="tabpanel" hidden aria-hidden="true" aria-labelledby="ref-creditos-title">
+  <div class="w-[min(950px,100%)] mx-auto">
+
+    <p class="mb-2 text-magenta text-sm font-black tracking-widest uppercase">Cierre del módulo</p>
+    <h2 id="ref-creditos-title" class="m-0 mb-10 text-ink font-heading font-black text-3xl md:text-5xl leading-tight">
+    </h2>
+
+    <!-- BLOQUE DE REFERENCIAS (con sangría francesa y alto contraste) -->
+    <article class="mb-12 p-6 md:p-8 rounded-[28px] border-[3px] border-ink/20 bg-slate-50 shadow-sm">
+      <div class="flex items-center gap-3 mb-6">
+        <i class="ph-fill ph-books text-3xl text-magenta" aria-hidden="true"></i>
+        <h3 class="text-ink font-heading font-black text-2xl md:text-3xl m-0">Referencias</h3>
+      </div>
+
+      <div class="flex flex-col gap-4 text-gray-700 text-base leading-relaxed">
+        <p class="pl-8 -indent-8 m-0">Cohen, J. (1990). Things I have learned (so far). <i>American Psychologist</i>, <i>45</i>(12), 1304–1312.</p>
+        <p class="pl-8 -indent-8 m-0">Dancey, C. P., &amp; Reidy, J. (2017). Hypothesis testing and statistical significance. En <i>Statistics without maths for psychology</i> (7.ª ed., pp. 134–173). Pearson.</p>
+        <p class="pl-8 -indent-8 m-0">Dancey, C. P., &amp; Reidy, J. (2017). Issues of significance. En <i>Statistics without maths for psychology</i> (7.ª ed., pp. 246–264). Pearson.</p>
+        <p class="pl-8 -indent-8 m-0">Field, A., Miles, J., &amp; Field, Z. (2012). Everything you ever wanted to know about statistics. En <i>Discovering statistics using R</i> (pp. 32–61). SAGE.</p>
+        <p class="pl-8 -indent-8 m-0">Galindo-Domínguez, H. (2020). Capítulo II: El contraste de hipótesis y la decisión estadística. En <i>Estadística para no estadísticos: Una guía básica sobre la metodología cuantitativa de trabajos académicos</i> (pp. 33–40). Editorial Área de Innovación y Desarrollo, S.L. <a href="https://doi.org/10.17993/EcoOrgyCso.2020.59" class="text-ink underline font-bold hover:text-magenta break-all" target="_blank" rel="noopener noreferrer">https://doi.org/10.17993/EcoOrgyCso.2020.59</a></p>
+        <p class="pl-8 -indent-8 m-0">Miles, J., &amp; Banyard, P. (2007). Making inferences: Confidence limits and statistical significance. En <i>Understanding and using statistics in psychology: A practical introduction or, how I came to know and love the standard error</i> (pp. 80–105). SAGE Publications.</p>
+        <p class="pl-8 -indent-8 m-0">Rosnow, R. L., &amp; Rosenthal, R. (2009). Effect sizes: Why, when, and how to use them. Zeitschrift für Psychologie/Journal of Psychology, 217(1), </i>6–14. <a href="https://doi.org/10.1027/0044-3409.217.1.6" class="text-ink underline font-bold hover:text-magenta break-all" target="_blank" rel="noopener noreferrer">https://doi.org/10.1027/0044-3409.217.1.6</a></p>
+      </div>
+    </article>
+
+    <!-- BLOQUE DE CRÉDITOS -->
+    <!-- BLOQUE DE CRÉDITOS -->
+    <article class="mb-12 p-6 md:p-8 rounded-[28px] border-[3px] border-magenta/40 bg-white shadow-sm">
+      <div class="flex items-center gap-3 mb-6">
+        <i class="ph-fill ph-users-three text-3xl text-plum" aria-hidden="true"></i>
+        <h3 class="text-ink font-heading font-black text-2xl md:text-3xl m-0">Créditos</h3>
+      </div>
+
+      <figure class="m-0 flex flex-col items-center">
+        <img
+          src="https://raw.githubusercontent.com/papimeunam26/U3_T1-2_IMAGEN/98a9a73b562e6a8effa19b783627483f539ea3c5/creditos_positivo.svg"
+          alt="Créditos institucionales y equipo de desarrollo del recurso educativo PAPIME PE304226"
+          class="w-full max-w-4xl h-auto rounded-2xl object-contain"
+          loading="lazy"
+        />
+      </figure>
+    </article>
+
+    <!-- BOTÓN PARA REGRESAR A LA PRIMERA PESTAÑA -->
+    <div class="flex flex-col items-center text-center pt-4">
+      <button type="button" data-view-target="inicio"
+        class="inline-flex items-center justify-center gap-3 bg-ink hover:bg-magenta text-white font-black text-lg py-4 px-10 rounded-full shadow-lg transition-transform hover:scale-105 cursor-pointer">
+        <i class="ph-bold ph-arrow-u-up-left text-2xl" aria-hidden="true"></i>
+        <span>Regresar a la primera pestaña</span>
+      </button>
+    </div>
+
+  </div>
+</section>
+
+  </main>
+
+  <nav class="flex w-full justify-center gap-3 py-3 px-5 border-t border-ink/10 bg-white" aria-label="Controles de vistas">
+    <button data-prev-view type="button" aria-label="Vista anterior" class="min-w-[122px] px-4 py-2.5 border border-ink rounded-full bg-white text-ink font-bold transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">← Anterior</button> 
+    <button data-next-view type="button" aria-label="Vista siguiente" class="min-w-[122px] px-4 py-2.5 border border-magenta rounded-full bg-magenta text-white font-bold transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">Siguiente →</button>
+  </nav>
+
+  <footer class="py-6 px-5 bg-ink text-center">
+    <p class="m-0 text-white/80 text-sm">Unidad III · Fundamentos de inferencia · Tamaño del efecto: d de Cohen, eta cuadrada y diferencia entre significancia estadística y significancia práctica</p>
+  </footer>
+
+  <!-- CONTENEDOR GLOBAL DE VENTANAS MODALES -->
+  <div id="modal-container" class="fixed inset-0 z-[100] hidden items-center justify-center bg-ink/80 p-4 transition-opacity backdrop-blur-sm">
+    <div class="bg-white rounded-[24px] p-6 md:p-8 max-w-[880px] w-full max-h-[90vh] overflow-y-auto relative border-[4px] border-ink shadow-2xl">
+      <button onclick="cerrarModal()" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center bg-magenta text-white rounded-full font-bold hover:bg-wine transition-colors focus:outline-none z-50">X</button>
+      
+      <!-- MODAL: Significancia -->
+      <div id="modal-significancia" class="modal-content hidden">
+        <h3 class="font-heading text-2xl text-ink font-black mb-4">Nivel de significancia (α)</h3>
+        <p class="text-ink text-base leading-relaxed">
+          <span class="concepto-clave">El nivel de significancia (α) es el criterio que se establece para decidir si se rechaza la hipótesis nula. Representa el riesgo máximo de cometer un error al rechazarla cuando en realidad es verdadera. Por lo general, se establece en .05, lo que significa que los investigadores aceptan un 5% de riesgo de cometer este tipo de error. Así, este valor establece un límite para la incertidumbre que están dispuestos a aceptar al tomar una decisión a partir de los datos.</span>
+        </p>
+      </div>
+
+      <!-- MODAL: Combinación Einstein -->
+      <div id="modal-combinacion" class="modal-content hidden">
+        <div class="flex items-center gap-4 mb-6">
+          <img class="w-14 h-14 object-contain" alt="Emoji rosa" src="https://github.com/nayelidelacruz43-art/-tamano-del-efecto/blob/main/Einstein.png?raw=true">
+          <h3 class="font-heading text-2xl text-ink font-black uppercase">La combinación perfecta</h3>
+        </div>
+        <p class="text-ink text-base md:text-[1.1rem] leading-relaxed text-justify font-sans">
+          Las principales revistas científicas y organizaciones como la American Psychological Association (APA) recomiendan que los investigadores reporten tanto el valor p como el tamaño del efecto, ya que cada uno aporta información diferente y complementaria. El valor p indica si los datos ofrecen evidencia suficiente para rechazar la hipótesis nula, mientras que el tamaño del efecto permite valorar la magnitud y la relevancia práctica del hallazgos.
+        </p>
+      </div>
+
+      <!-- MODAL: Valor p -->
+      <div id="modal-valor-p" class="modal-content hidden">
+        <h3 class="font-heading text-2xl text-ink font-black mb-4">El valor p</h3>
+        <p class="text-ink text-base leading-relaxed">
+          <span class="concepto-clave">Indica qué tan probable sería obtener un resultado igual o más extremo que el observado en el estudio, si en realidad no existiera una diferencia o efecto en la población (hipótesis nula). Mientras más pequeño sea el valor p, menos compatibles son los datos observados con la hipótesis nula (H0).</span>
+        </p>
+      </div>
+
+      <!-- MODAL: Error estándar -->
+      <div id="modal-error" class="modal-content hidden">
+        <h3 class="font-heading text-2xl text-ink font-black mb-4">Error estándar</h3>
+        <div class="text-ink text-base leading-relaxed space-y-4 mb-6">
+    <span class="concepto-clave"><p>En investigación psicológica, generalmente no podemos evaluar a todas las personas de una población. Por eso, seleccionamos una muestra y utilizamos sus datos para estimar características del grupo completo.</p>
+    <p>El error estándar indica qué tanta incertidumbre existe alrededor de nuestra estimación. Si seleccionamos distintas muestras de corredores, sus promedios pueden variar. Cuando el error estándar es grande, existe mayor incertidumbre en la estimación y resulta más difícil distinguir una diferencia observada de las variaciones esperadas por azar. Por eso, el valor p suele ser mayor. En cambio, cuando el error estándar es pequeño, hay menor incertidumbre y resulta más fácil detectar esa diferencia, por lo que el valor p suele ser menor.</p></span>
+      </div>
+      <img src="https://github.com/papimeunam26/-tamano-del-efecto/blob/main/Error%20estandar_modal.jpeg?raw=true" alt="Representación del error estándar" class="w-full h-auto rounded-xl shadow-md border-2 border-ink/10">
+</div>
+
+      <!-- MODAL: Evento poco frecuente -->
+      <div id="modal-evento" class="modal-content hidden">
+        <h3 class="font-heading text-2xl text-ink font-black mb-4">Magnitud de la diferencia observada</h3>
+        <div class="text-ink text-base leading-relaxed space-y-4 mb-6">
+    <span class= "concepto-clave"><p>El valor p también depende de qué tan grande es la diferencia entre los grupos. Cuando sus promedios están muy separados, suele ser más fácil detectar esa diferencia. Por ejemplo, no es lo mismo comparar los tiempos de corredores profesionales con los de personas que no entrenan, que comparar los de dos grupos de corredores profesionales.</p></span>
+    <p class="font-bold bg-magenta/10 p-4 rounded-xl text-magenta border border-magenta/20">La idea clave: Cuanto mayor sea la diferencia observada entre los grupos, más fácil suele ser distinguirla de las variaciones esperadas por azar.</p>
+  </div>
+
+  <!-- Imagen 1920x1080 (Se ajustará automáticamente al ancho del modal sin deformarse) -->
+  <img src="https://github.com/papimeunam26/-tamano-del-efecto/blob/main/Magnitud%20observada.jpeg?raw=true" alt="Ejemplo de diferencia clara" class="w-full h-auto rounded-xl shadow-md border-2 border-ink/10 aspect-[16/9] object-cover">
+</div>
+
+      <!-- MODAL: Tamaño de Muestra -->
+      <div id="modal-muestra" class="modal-content hidden">
+        <h3 class="font-heading text-2xl text-ink font-black mb-4">Tamaño de la muestra: ¿Cuánta información tenemos?</h3>
+        <div class="text-ink text-base leading-relaxed space-y-4 mb-6">
+      <span class= "concepto-clave"><p>El tamaño de la muestra (N) indica cuántas personas participan en un estudio. Cuando evaluamos a más corredores, podemos estimar con mayor precisión el tiempo promedio de cada grupo. Esto generalmente reduce el error estándar y puede hacer que una diferencia pequeña produzca un valor p menor.
+                                    <p>Por eso, una muestra grande puede hacer que diferencias muy pequeñas alcancen significancia estadística, aunque no necesariamente sean importantes en la práctica.</p></span>
+      <img src="https://github.com/papimeunam26/-tamano-del-efecto/blob/main/Tama%C3%B1omuestra_modal.jpeg?raw=true" alt="Tamaño de la muestra" class="w-full h-auto rounded-xl shadow-md border-2 border-ink/10">
+    </div>
+  </div>
+
+      <!-- ============================================== -->
+      <!-- NUEVAS MODALES INYECTADAS DEL CÓDIGO ANTERIOR  -->
+      <!-- ============================================== -->
+
+      <!-- MODAL: Diferencias (Familia A) -->
+      <div id="modal-diferencias" class="modal-content hidden w-full fade-in">
+        <div class="flex items-center gap-2.5 mb-4 border-b pb-3">
+            <div class="p-2 bg-blue-100 text-blue-600 rounded-lg"><i class="ph-fill ph-users-three text-xl"></i></div>
+            <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-800">Diferencia entre Grupos</h2>
+                <p class="text-slate-500 text-xs">Mide la separación de las distribuciones tras una comparación de medias.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+            <div class="xl:col-span-1 bg-slate-50 rounded-lg p-3.5 border border-slate-200">
+                <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-2.5"><i class="ph ph-table"></i> Variables</h3>
+                <div class="space-y-2.5">
+                    <div>
+                        <strong class="text-[11px] text-slate-500 block">Var. Independiente (VI):</strong>
+                        <span class="text-xs bg-white border border-slate-200 px-2 py-1 rounded text-slate-700 block mt-0.5">Categórica dicotómica (ej. Experimental vs. Control).</span>
+                    </div>
+                    <div>
+                        <strong class="text-[11px] text-slate-500 block">Var. Dependiente (VD):</strong>
+                        <span class="text-xs bg-white border border-slate-200 px-2 py-1 rounded text-slate-700 block mt-0.5">Continua (ej. puntaje de ansiedad).</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="xl:col-span-2 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col">
+                <div class="bg-blue-600 text-white p-3">
+                    <h3 class="font-bold text-sm sm:text-base">d de Cohen</h3>
+                    <p class="text-blue-100 text-xs">Ideal para muestras grandes y variabilidades similares.<strong>Explora la gráfica:</strong> desliza el control (punto azul) hacia la izquierda o la derecha para modificar el valor de <strong>$d$</strong> y observar cómo varía la separación entre las curvas.</p>
+                </div>
+                
+                <div class="p-3.5 flex flex-col items-center flex-grow">
+                    <div class="w-full text-center">
+                        <div class="flex items-center justify-between px-1 mb-1">
+                            <span class="text-[11px] text-slate-400">Sin efecto (0.0)</span>
+                            <span class="font-bold text-sm text-blue-700" id="cohen-val">d = 0.80</span>
+                            <span class="text-[11px] text-slate-400">Gran efecto (2.0)</span>
+                        </div>
+                        <input type="range" id="cohen-slider" min="0" max="200" value="80" class="mb-2">
+                        
+                        <div class="curves-container rounded-md border border-slate-200" id="svg-container"></div>
+                        <p class="text-[11px] text-slate-500 text-center mt-2">
+                            <span class="inline-block w-2.5 h-2.5 bg-slate-700 rounded-sm mr-1"></span>Control &nbsp;
+                            <span class="inline-block w-2.5 h-2.5 bg-[#5ccdf1] rounded-sm mr-1"></span>Tratamiento &nbsp;
+                            <span class="inline-block w-2.5 h-2.5 bg-black rounded-sm mr-1"></span>Superposición
+                        </p>
+                    </div>
+                    
+                    <div class="w-full mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-xs mb-1 border-b pb-1">Fórmula</h4>
+                            <div class="my-2 bg-slate-50 py-2 px-3 rounded border border-slate-200 text-center text-blue-700 font-medium text-xs">
+                                $$d = \frac{\bar{X}_1 - \bar{X}_2}{SD_{\mathrm{promedio}}}$$
+                            </div>
+                            <ul class="text-[11px] text-slate-600 space-y-1.5">
+                                <li><strong class="text-slate-800">Numerador:</strong> Diferencia directa entre las medias (qué tan separados están los picos de las curvas).</li>
+                                <li><strong class="text-slate-800">Denominador SD promedio:</strong> Desviación estándar combinada. Sirve como "regla de medir" estandarizada para evaluar si la distancia es realmente importante..</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-xs mb-1 border-b pb-1">Criterios de Interpretación</h4>
+                            <table class="w-full text-xs values-table mt-2">
+                                <thead>
+                                    <tr><th>Tamaño</th><th>Valor de $d$</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Pequeño</td><td>$0.20$</td></tr>
+                                    <tr><td>Mediano</td><td>$0.50$</td></tr>
+                                    <tr><td>Grande</td><td>$0.80$ o más</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-2"><i class="ph ph-stack"></i> Otras métricas</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="bg-white border border-slate-200 p-3 rounded-lg">
+                <h4 class="font-bold text-slate-800 text-xs mb-0.5">g de Hedges</h4>
+                <p class="text-xs text-slate-600">Recomendada en <strong>muestras pequeñas</strong> para corregir sobreestimaciones de $d$.</p>
+            </div>
+            <div class="bg-white border border-slate-200 p-3 rounded-lg">
+                <h4 class="font-bold text-slate-800 text-xs mb-0.5">$\Delta$ (Delta) de Glass</h4>
+                <p class="text-xs text-slate-600">Usada cuando la varianza del grupo experimental cambia drásticamente.</p>
+            </div>
+        </div>
+      </div>
+
+      <!-- MODAL: Asociacion (Familia B) -->
+      <div id="modal-asociacion" class="modal-content hidden w-full fade-in">
+        <div class="flex items-center gap-2.5 mb-4 border-b pb-3">
+            <div class="p-2 bg-emerald-100 text-emerald-600 rounded-lg"><i class="ph-fill ph-chart-pie-slice text-xl"></i></div>
+            <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-800">Asociación y Varianza ($\eta^2$)</h2>
+                <p class="text-slate-500 text-xs">Conocer qué proporción de la variabilidad de un fenómeno se atribuye a un factor.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div class="md:col-span-1 bg-slate-50 rounded-lg p-3.5 border border-slate-200">
+                <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-2.5"><i class="ph ph-table"></i> Variables</h3>
+                <div class="space-y-2.5">
+                    <div>
+                        <strong class="text-[11px] text-slate-500 block">En Correlaciones (Tipo $r$):</strong>
+                        <span class="text-xs bg-white border border-slate-200 px-2 py-1 rounded text-slate-700 block mt-0.5">Dos o más variables Continuas.</span>
+                    </div>
+                    <div>
+                        <strong class="text-[11px] text-slate-500 block">En ANOVA:</strong>
+                        <span class="text-xs bg-white border border-slate-200 px-2 py-1 rounded text-slate-700 block mt-0.5">VI Categórica y VD Continua.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="md:col-span-2 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col">
+                <div class="bg-emerald-600 text-white p-3">
+                    <h3 class="font-bold text-sm sm:text-base">Eta Cuadrado ($\eta^2$)</h3>
+                    <p class="text-emerald-100 text-xs">Mide el porcentaje ($0\%$ a $100\%$) de varianza explicada por el factor.</p>
+                </div>
+                
+                <div class="p-3.5 flex-grow">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-xs mb-1 border-b pb-1">Fórmula</h4>
+                            <div class="my-2 bg-slate-50 py-2 px-3 rounded border border-slate-200 text-center text-emerald-700 font-medium text-xs">
+                                $$\eta^2 = \frac{SS_{\mathrm{efecto}}}{SS_{\mathrm{total}}}$$
+                            </div>
+                            <ul class="text-[11px] text-slate-600 space-y-1.5">
+                                <li><strong class="text-slate-800">SS efecto:</strong> Cambios atribuibles directamente al factor.</li>
+                                <li><strong class="text-slate-800">SS total:</strong> Variación global.</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-xs mb-1 border-b pb-1">Criterios de Interpretación</h4>
+                            <table class="w-full text-xs values-table mt-2">
+                                <thead>
+                                    <tr><th>Tamaño</th><th>Valor de $\eta^2$</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Pequeño</td><td>$0.01$ $(1\%)$</td></tr>
+                                    <tr><td>Mediano</td><td>$0.06$ $(6\%)$</td></tr>
+                                    <tr><td>Grande</td><td>$0.14$ $(14\%)$ o más</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+      </div>
+<!-- MODAL: Conclusión Final (Se abre con el botón del foco morado) -->
+     <!-- MODAL: Conclusión Final (Se abre con el botón del foco morado) -->
+      <div id="modal-conclusion-final" class="modal-content hidden">
+        
+        <!-- Encabezado del modal -->
+        <div class="flex items-center gap-3 mb-4">
+          <div class="p-2.5 bg-magenta/10 text-magenta rounded-xl">
+            <i class="ph-fill ph-video text-2xl" aria-hidden="true"></i>
+          </div>
+          <h3 class="font-heading text-2xl text-ink font-black m-0">Conectando puntos</h3>
+        </div>
+
+        <p class="text-ink text-sm md:text-base leading-relaxed font-sans mb-5">
+          Observa el siguiente video demostrativo para integrar cómo se conectan la significancia estadística, el tamaño del efecto y la toma de decisiones clínicas.
+        </p>
+
+        <!-- Contenedor responsivo de YouTube (aspect-ratio 16:9) -->
+        <div class="w-full aspect-video rounded-2xl overflow-hidden shadow-lg border-[3px] border-magenta/30 bg-slate-900">
+          <iframe 
+            class="w-full h-full" 
+            src="https://youtu.be/dIgrQmZpK40" 
+            title="Video de demostración - Conectando puntos" 
+            frameborder="0" 
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+            allowfullscreen>
+          </iframe>
+        </div>
+
+      </div> <!-- cierra #modal-conclusion-final -->
+    </div> <!-- cierra caja blanca del modal -->
+  </div> <!-- cierra #modal-container -->
+
+
+  <!-- LOGICA JAVASCRIPT (SPA, MODALES Y SIMULADOR) -->
+  <script>
+    // ESTADO GLOBAL DEL CUESTIONARIO DE APLICACIÓN
+    let cuestionarioCompletado = false;
+
+    // RUTAS Y NAVEGACIÓN
+    (function () {
+      const views = [...document.querySelectorAll("[data-view]")];
+      const targets = views.map(view => view.dataset.view);
+      const aplicacionIndex = targets.indexOf("aplicacion");
+      const tabs = [...document.querySelectorAll("[role=tab]")];
+      const progressTrack = document.querySelector("[role=progressbar]");
+      const progressFill = document.getElementById("progress-fill");
+      const menuButton = document.getElementById("menu-toggle");
+      const menu = document.getElementById("side-menu");
+      const overlay = document.getElementById("side-overlay");
+      const prev = document.querySelector("[data-prev-view]");
+      const next = document.querySelector("[data-next-view]");
+      const avisoNav = document.getElementById("aviso-bloqueo-nav");
+      let currentViewIndex = 0;
+      let avisoTimer = null;
+
+      function setMenu(open) {
+        menu.classList.toggle("is-open", open);
+        overlay.classList.toggle("is-visible", open);
+        menuButton.classList.toggle("is-open", open);
+        menuButton.setAttribute("aria-expanded", String(open));
+        overlay.setAttribute("aria-hidden", String(!open));
+      }
+
+      function mostrarAvisoBloqueo() {
+        if (!avisoNav) return;
+        avisoNav.classList.remove("hidden");
+        avisoNav.classList.add("flex");
+        clearTimeout(avisoTimer);
+        avisoTimer = setTimeout(() => {
+          avisoNav.classList.add("hidden");
+          avisoNav.classList.remove("flex");
+        }, 4000);
+      }
+
+      function actualizarEstadoBloqueo() {
+        tabs.forEach(tab => {
+          const tabIndex = targets.indexOf(tab.dataset.viewTarget);
+          const bloqueada = aplicacionIndex !== -1 && tabIndex > aplicacionIndex && !cuestionarioCompletado;
+          tab.classList.toggle("nav-bloqueada", bloqueada);
+          tab.setAttribute("aria-disabled", String(bloqueada));
+        });
+
+        const siguienteBloqueada =
+          aplicacionIndex !== -1 &&
+          currentViewIndex === aplicacionIndex &&
+          !cuestionarioCompletado;
+
+        next.classList.toggle("nav-bloqueada", siguienteBloqueada);
+        next.setAttribute("aria-disabled", String(siguienteBloqueada));
+      }
+
+      function showView(viewId) {
+        const index = targets.indexOf(viewId);
+        if (index < 0) return;
+
+        // Bloquea cualquier sección posterior al cuestionario hasta responder las 6 preguntas
+        if (aplicacionIndex !== -1 && index > aplicacionIndex && !cuestionarioCompletado) {
+          setMenu(false);
+          mostrarAvisoBloqueo();
+          return;
+        }
+
+        currentViewIndex = index;
+        views.forEach((view, viewIndex) => {
+          const active = viewIndex === index;
+          view.classList.toggle("active", active);
+          view.hidden = !active;
+          view.setAttribute("aria-hidden", String(!active));
+        });
+
+        tabs.forEach(tab => {
+          const isSelected = tab.dataset.viewTarget === viewId;
+          tab.setAttribute("aria-selected", String(isSelected));
+        });
+
+        const amount = targets.length > 1 ? index * 100 / (targets.length - 1) : 0;
+        progressFill.style.width = amount + "%";
+        progressTrack.setAttribute("aria-valuenow", String(Math.round(amount)));
+        prev.dataset.prevView = targets[index - 1] || "";
+        next.dataset.nextView = targets[index + 1] || "";
+        prev.disabled = index === 0;
+        next.disabled = index === targets.length - 1;
+        actualizarEstadoBloqueo();
+        setMenu(false);
+        window.scrollTo(0, 0);
+      }
+
+      window.actualizarEstadoBloqueo = actualizarEstadoBloqueo;
+
+      document.addEventListener("click", event => {
+        const control = event.target.closest("[data-view-target], [data-next-view], [data-prev-view]");
+        if (!control || control.disabled) return;
+        event.preventDefault();
+        showView(control.dataset.viewTarget || control.dataset.nextView || control.dataset.prevView);
+      });
+
+      menuButton.addEventListener("click", () => setMenu(!menu.classList.contains("is-open")));
+      overlay.addEventListener("click", () => setMenu(false));
+      showView("inicio");
+    })();
+
+    // LÓGICA DE VENTANAS MODALES
+    function abrirModal(id) {
+      const contenidos = document.querySelectorAll('.modal-content');
+      contenidos.forEach(c => c.classList.add('hidden'));
+      document.getElementById('modal-' + id).classList.remove('hidden');
+      const contenedor = document.getElementById('modal-container');
+      contenedor.classList.remove('hidden');
+      contenedor.classList.add('flex');
+
+      // Forzar renderizado de fórmulas de MathJax al abrir modal
+      if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+        MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+      }
+
+      // Si es el modal de diferencias, inicializamos el simulador de SVG tras un breve respiro para que tome las dimensiones correctas
+      if (id === 'diferencias') {
+        setTimeout(() => { initCohenInteractive(); }, 50);
+      }
+    }
+
+    function cerrarModal() {
+      const contenedor = document.getElementById('modal-container');
+      contenedor.classList.add('hidden');
+      contenedor.classList.remove('flex');
+    }
+
+    // SIMULADOR 2: D DE COHEN (INYECTADO AL MODAL)
+    let cohenInitialized = false;
+    function initCohenInteractive() {
+      if(cohenInitialized) return; // Evita inicializar dos veces
+      const slider = document.getElementById('cohen-slider');
+      const cohenVal = document.getElementById('cohen-val');
+      const svgContainer = document.getElementById('svg-container');
+      if (!slider || !svgContainer) return;
+
+      const drawCurves = (d) => {
+        const width = svgContainer.clientWidth || 350;
+        const height = 160;
+        const sigma = 1;
+        const mu1 = 0;  
+        
+        const visualD = d * 4.4; 
+        const mu2 = visualD;
+
+        const minX = -3.5; 
+        const maxX = 8.0;
+        const rangeX = maxX - minX;
+        const scaleX = width / rangeX;
+        const scaleY = (height - 25) / 0.45; 
+
+        const pdf = (x, mu) => Math.exp(-0.5 * Math.pow((x - mu) / sigma, 2)) / (sigma * Math.sqrt(2 * Math.PI));
+        const getCoords = (x, y) => `${(x - minX) * scaleX},${height - y * scaleY}`;
+
+        let pathControl = `M ${getCoords(minX, 0)} `;
+        let pathTreat = `M ${getCoords(minX, 0)} `;
+        let pathOverlap = `M ${getCoords(minX, 0)} `;
+
+        for (let x = minX; x <= maxX; x += 0.05) {
+            const y1 = pdf(x, mu1), y2 = pdf(x, mu2);
+            pathControl += `L ${getCoords(x, y1)} `;
+            pathTreat += `L ${getCoords(x, y2)} `;
+            pathOverlap += `L ${getCoords(x, Math.min(y1, y2))} `;
+        }
+        pathControl += `L ${getCoords(maxX, 0)} Z`;
+        pathTreat += `L ${getCoords(maxX, 0)} Z`;
+        pathOverlap += `L ${getCoords(maxX, 0)} Z`;
+
+        const pxMu1 = (mu1 - minX) * scaleX, pxMu2 = (mu2 - minX) * scaleX;
+        const arrowY = height - (0.45 * scaleY); 
+        const distancePx = pxMu2 - pxMu1;
+
+        svgContainer.innerHTML = `
+            <svg width="100%" height="100%" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+                <defs>
+                    <marker id="arrowhead-right" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto"><polygon points="0 0, 5 2.5, 0 5" fill="#1e293b" /></marker>
+                    <marker id="arrowhead-left" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="auto"><polygon points="5 0, 0 2.5, 5 5" fill="#1e293b" /></marker>
+                </defs>
+                <path d="${pathControl}" fill="#2e3a4e" stroke="none" />
+                <path d="${pathTreat}" fill="#5ccdf1" fill-opacity="0.85" stroke="none" />
+                <path d="${pathOverlap}" fill="#000000" stroke="none" />
+                <line x1="0" y1="${height-1}" x2="${width}" y2="${height-1}" stroke="#cbd5e1" stroke-width="2" />
+                <line x1="${pxMu1}" y1="20" x2="${pxMu1}" y2="${height}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3,3" />
+                <line x1="${pxMu2}" y1="20" x2="${pxMu2}" y2="${height}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3,3" />
+                ${distancePx > 18 ? `<line x1="${pxMu1 + 3}" y1="${arrowY}" x2="${pxMu2 - 3}" y2="${arrowY}" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arrowhead-right)" marker-start="url(#arrowhead-left)" />
+                <text x="${(pxMu1 + pxMu2) / 2}" y="${arrowY - 5}" text-anchor="middle" font-size="10" fill="#1e293b" font-weight="bold">Distancia: ${d.toFixed(2)}</text>` : ''}
+                <text x="${pxMu1}" y="15" text-anchor="end" dx="-5" font-size="10" fill="#334155" font-weight="600">Control</text>
+                <text x="${pxMu2}" y="15" text-anchor="start" dx="5" font-size="10" fill="#334155" font-weight="600">Tratamiento</text>
+            </svg>
+        `;
+      };
+
+      const initialD = parseFloat(slider.value) / 100;
+      drawCurves(initialD);
+
+      slider.addEventListener('input', (e) => {
+          const val = (e.target.value / 100); 
+          cohenVal.innerText = `d = ${val.toFixed(2)}`;
+          drawCurves(val);
+      });
+
+      const resizeObserver = new ResizeObserver(() => { drawCurves(slider.value / 100); });
+      resizeObserver.observe(svgContainer);
+      cohenInitialized = true;
+    }
+//conectando puntos
+    function cerrarModal() {
+  const contenedor = document.getElementById('modal-container');
+  contenedor.classList.add('hidden');
+  contenedor.classList.remove('flex');
+
+  // Detiene el video de YouTube al cerrar el modal
+  const iframe = document.querySelector('#modal-conclusion-final iframe');
+  if (iframe) iframe.src = iframe.src;
+}
+    
+   // === LÓGICA DE LA SECCIÓN DE APLICACIÓN (PANEL DE EVIDENCIA + CUESTIONARIO DE 6 PREGUNTAS) ===
+    (function initAplicacion() {
+      // 1. Pestañas del panel de evidencia
+      const evidenceBtns = [...document.querySelectorAll("[data-evidence-tab]")];
+      const panelEstudio1 = document.getElementById("panel-estudio1");
+      const panelEstudio2 = document.getElementById("panel-estudio2");
+
+      evidenceBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.evidenceTab;
+
+          evidenceBtns.forEach(b => {
+            const activo = b === btn;
+            b.setAttribute("aria-selected", String(activo));
+            b.classList.toggle("bg-magenta", activo);
+            b.classList.toggle("text-white", activo);
+            b.classList.toggle("border-magenta", activo);
+            b.classList.toggle("bg-white", !activo);
+            b.classList.toggle("text-ink", !activo);
+            b.classList.toggle("border-white", !activo);
+          });
+
+          if (target === "estudio1") {
+            panelEstudio1.classList.remove("hidden");
+            panelEstudio2.classList.add("hidden");
+          } else if (target === "estudio2") {
+            panelEstudio1.classList.add("hidden");
+            panelEstudio2.classList.remove("hidden");
+          } else {
+            panelEstudio1.classList.remove("hidden");
+            panelEstudio2.classList.remove("hidden");
+          }
+        });
+      });
+
+      // 2. Datos exactos de las 6 preguntas
+      const quizData = [
+        {
+          pregunta: "Mientras busca opciones de realidad virtual para el hospital, Sofía encuentra un estudio adicional con una muestra muy grande (<i>N</i> = 2,000) que reporta <i>p</i> &lt; .001 en reducción de estrés. Al leer este dato con criterio estadístico, ¿qué es correcto concluir?",
+          opciones: [
+            { id: "A", texto: "Que la intervención evaluada produjo un cambio amplio con eficacia clínica comprobada para cualquier hospital.", correcto: false },
+            { id: "B", texto: "Que el resultado difícilmente responde al azar, pero aún falta valorar su magnitud y contexto.", correcto: true },
+            { id: "C", texto: "Que el gran tamaño muestral respalda de forma directa la utilidad práctica de esa intervención.", correcto: false },
+            { id: "D", texto: "Que el error estándar aumentó lo suficiente como para confirmar una mejora importante en estrés.", correcto: false }
+          ],
+          pista: "Recuerda cómo influye una muestra muy grande sobre el error estándar y qué pregunta responde realmente el valor <i>p</i>. Intenta de nuevo.",
+          retroalimentacion: "Con muestras muy grandes el error estándar disminuye, lo que permite que incluso diferencias mínimas y poco útiles alcancen un valor <i>p</i> muy pequeño. El valor <i>p</i> ayuda a descartar que el resultado se deba al azar, pero no informa la magnitud del cambio ni sustituye el análisis del contexto clínico."
+        },
+        {
+          pregunta: "Al revisar la Tabla 1 (Estudio 1) y el reporte del Estudio 2, ¿qué medida del tamaño del efecto corresponde a ambos estudios y por qué se utiliza esa?",
+          opciones: [
+            { id: "A", texto: "Eta cuadrada en ambos estudios, porque comparan tres o más grupos independientes en puntajes de estrés.", correcto: false },
+            { id: "B", texto: "<i>d</i> de Cohen en el primero y eta cuadrada en el segundo, por sus distintas escalas.", correcto: false },
+            { id: "C", texto: "Eta cuadrada en ambos estudios, porque miden variables dependientes categóricas antes y después de la sesión.", correcto: false },
+            { id: "D", texto: "<i>d</i> de Cohen en ambos estudios, porque comparan dos mediciones pareadas en una variable dependiente cuantitativa.", correcto: true }
+          ],
+          pista: "Observa en la Tabla 1 y en el Estudio 2 cuántos momentos se comparan (antes y después) y qué tipo de variable es el puntaje de estrés. Intenta de nuevo.",
+          retroalimentacion: "Tanto en la Tabla 1 (Estudio 1) como en el reporte del Estudio 2 se comparan dos mediciones (antes y después de la intervención) sobre una variable dependiente cuantitativa (puntaje de estrés en escala 0–4 y VAS 0–100). Para diseños de dos grupos o dos mediciones en variables numéricas corresponde la <i>d</i> de Cohen, no la eta cuadrada."
+        },
+        {
+          pregunta: "Para complementar su análisis, Sofía revisa otro estudio del hospital que evalúa qué tanto de las diferencias en estrés (VD cuantitativa) se explica por el área laboral: urgencias, hospitalización o consulta externa (VI categórica). ¿Qué medida del tamaño del efecto esperaría encontrar para el efecto global y qué informa?",
+          opciones: [
+            { id: "A", texto: "La <i>d</i> de Cohen, que indica qué proporción de variabilidad se asocia con cada área.", correcto: false },
+            { id: "B", texto: "La eta cuadrada, que señala de forma directa entre qué pares de áreas hay diferencia.", correcto: false },
+            { id: "C", texto: "La eta cuadrada, que indica qué proporción de variabilidad del estrés se asocia al área.", correcto: true },
+            { id: "D", texto: "La <i>d</i> de Cohen, que compara simultáneamente los promedios de tres o más áreas distintas.", correcto: false }
+          ],
+          pista: "Fíjate en que la variable independiente tiene tres categorías y se pregunta por el efecto global sobre la variabilidad del estrés. Intenta de nuevo.",
+          retroalimentacion: "Cuando la variable independiente tiene tres o más categorías (como las tres áreas del hospital) y la variable dependiente es cuantitativa, los estudios reportan la eta cuadrada (η² o η²p) para indicar qué porcentaje de la variabilidad del puntaje se asocia con pertenecer a esos grupos; para comparar pares específicos de áreas se recurre después a la <i>d</i> de Cohen."
+        },
+        {
+          pregunta: "En la fila de <i>Estrés</i> de la Tabla 1 (Estudio 1), Sofía observa <i>p</i> = .018 y <i>d</i> = 0.43. ¿Cómo debe interpretar ambos indicadores en conjunto?",
+          opciones: [
+            { id: "A", texto: "Indica una reducción estadísticamente significativa de magnitud pequeña a mediana, que aún requiere valoración clínica.", correcto: true },
+            { id: "B", texto: "Indica una reducción estadísticamente significativa que confirma un beneficio clínico grande para todo el hospital.", correcto: false },
+            { id: "C", texto: "Indica falta de significancia estadística porque la <i>d</i> de Cohen resultó ser menor a 0.50.", correcto: false },
+            { id: "D", texto: "Indica que no hubo significancia estadística porque el valor <i>p</i> superó el límite de .05.", correcto: false }
+          ],
+          pista: "Revisa el criterio de α = .05 en la columna <i>p</i> y los valores de referencia de Cohen en la nota de la Tabla 1, recordando que la estadística por sí sola no agota la valoración clínica. Intenta de nuevo.",
+          retroalimentacion: "En la Tabla 1, <i>p</i> = .018 (&lt; .05) aporta evidencia estadística de reducción del estrés y <i>d</i> = 0.43 refleja una magnitud estadística pequeña a mediana. Sin embargo, un número aislado no dicta por sí solo si la intervención vale la pena: aún requiere evaluarse frente a su duración (10 minutos), costos y necesidades del personal (y en la misma tabla, Ansiedad y Depresión muestran <i>d</i> ≈ 0.50 sin significancia estadística, por lo que exigen cautela)."
+        },
+        {
+          pregunta: "Al contrastar la <i>d</i> de Cohen en estrés de la Tabla 1 (<i>d</i> = 0.43) frente al reporte del Estudio 2 (<i>d</i> = 0.72), ¿qué conclusión es estadísticamente rigurosa sin sobredimensionar este indicador?",
+          opciones: [
+            { id: "A", texto: "El Estudio 2 demostró de forma definitiva que funcionará mejor en cualquier área del hospital.", correcto: false },
+            { id: "B", texto: "El Estudio 2 mostró una mayor reducción estandarizada, aunque no asegura el mismo efecto local.", correcto: true },
+            { id: "C", texto: "El Estudio 1 resultó más efectivo porque obtuvo una desviación estándar inicial mucho más pequeña.", correcto: false },
+            { id: "D", texto: "Ambos estudios son imposibles de comparar porque emplearon escalas distintas y distinto número de participantes.", correcto: false }
+          ],
+          pista: "Recuerda que la <i>d</i> de Cohen sí permite comparar estudios con distintas escalas, pero sigue siendo una estimación estadística sujeta al diseño y la muestra de cada investigación. Intenta de nuevo.",
+          retroalimentacion: "Al ser una medida estandarizada, la <i>d</i> de Cohen permite comparar ambos estudios pese a usar escalas distintas (0–4 frente a 0–100), mostrando una reducción observada de mayor magnitud en el Estudio 2 (<i>d</i> = 0.72 frente a <i>d</i> = 0.43). Aun así, sigue siendo una estimación estadística sujeta al diseño y a la muestra de cada estudio (el Estudio 2 solo evaluó a enfermeras y ninguno reportó grupo control), por lo que no garantiza automáticamente el mismo resultado en todo el hospital."
+        },
+        {
+          pregunta: "De acuerdo con la Psicología Basada en la Evidencia (PBE), ¿cómo debe justificar Sofía su recomendación ante el comité directivo del hospital usando la Tabla 1 y el Estudio 2?",
+          opciones: [
+            { id: "A", texto: "Sustentar el Estudio 2 usando la <i>d</i> de Cohen como criterio suficiente, pues la estadística define la elección.", correcto: false },
+            { id: "B", texto: "Sustentar el Estudio 2 porque obtuvo un valor <i>p</i> más bajo y trabajó con una muestra más amplia.", correcto: false },
+            { id: "C", texto: "Sustentar el Estudio 2 integrando sus datos con el juicio clínico, el presupuesto y características del personal sanitario.", correcto: true },
+            { id: "D", texto: "Sustentar el Estudio 1 porque midió cuatro variables de salud mental aunque su efecto en estrés fue menor.", correcto: false }
+          ],
+          pista: "En Psicología Basada en la Evidencia (PBE), la evidencia estadística es solo uno de los tres pilares para tomar una decisión profesional. Intenta de nuevo.",
+          retroalimentacion: "Aunque el Estudio 2 presenta un tamaño del efecto mayor en estrés (<i>d</i> = 0.72, <i>p</i> &lt; .005), en PBE (APA, 2006) la estadística es solo un insumo de la decisión. Sofía debe integrar esa evidencia con sus limitaciones metodológicas (ausencia de grupo control y muestra exclusiva de enfermeras), su juicio profesional sobre costos y logística (app móvil y visores), y las necesidades y preferencias del personal del hospital."
+        }
+      ];
+
+      let currentQuestion = 0;
+      let questionAnsweredCorrectly = false;
+
+      const questionEl = document.getElementById("quiz-question");
+      const optionsEl = document.getElementById("quiz-options");
+      const feedbackEl = document.getElementById("quiz-feedback");
+      const feedbackTitle = document.getElementById("feedback-title");
+      const feedbackText = document.getElementById("feedback-text");
+      const feedbackIcon = document.getElementById("feedback-icon");
+      const nextBtn = document.getElementById("quiz-next-btn");
+      const nextLabel = document.getElementById("quiz-next-label");
+      const progressText = document.getElementById("quiz-progress-text");
+      const avisoQuiz = document.getElementById("aviso-bloqueo-quiz");
+      const resolucionCard = document.getElementById("resolucion-sofia");
+
+      if (!questionEl) return;
+
+      function loadQuestion() {
+        const q = quizData[currentQuestion];
+        questionAnsweredCorrectly = false;
+
+        questionEl.innerHTML = q.pregunta;
+        optionsEl.innerHTML = "";
+        feedbackEl.classList.add("hidden");
+        progressText.textContent = `Pregunta ${currentQuestion + 1} de ${quizData.length}`;
+
+        nextBtn.disabled = true;
+        nextLabel.textContent =
+          currentQuestion === quizData.length - 1
+            ? "Ver decisión final de Sofía"
+            : "Siguiente pregunta";
+
+        for (let i = 0; i < quizData.length; i++) {
+          const dot = document.getElementById(`dot-${i}`);
+          if (dot) {
+            dot.className =
+              i <= currentQuestion
+                ? "w-3.5 h-3.5 rounded-full bg-magenta transition-colors"
+                : "w-3.5 h-3.5 rounded-full bg-ink/20 transition-colors";
+          }
+        }
+
+        q.opciones.forEach(opcion => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            "quiz-option-btn w-full text-left bg-white border-2 border-b-[5px] border-ink/25 hover:border-magenta hover:bg-[#f8e6ee]/40 text-black font-normal text-sm md:text-base p-4 rounded-2xl transition-all flex items-start justify-between gap-3 cursor-pointer";
+          btn.innerHTML = `
+            <span class="flex items-start gap-2.5">
+              <span class="font-black text-ink shrink-0">${opcion.id})</span>
+              <span>${opcion.texto}</span>
+            </span>
+            <span class="option-status-icon shrink-0 mt-0.5" aria-hidden="true"></span>
+          `;
+          btn.addEventListener("click", () => checkAnswer(opcion, btn));
+          optionsEl.appendChild(btn);
+        });
+      }
+
+      function checkAnswer(opcion, selectedBtn) {
+        if (questionAnsweredCorrectly) return;
+
+        const q = quizData[currentQuestion];
+        const statusSlot = selectedBtn.querySelector(".option-status-icon");
+
+        if (opcion.correcto) {
+          questionAnsweredCorrectly = true;
+
+          // Bloquea cambios en esta pregunta al acertar
+          const allBtns = optionsEl.querySelectorAll(".quiz-option-btn");
+          allBtns.forEach(b => {
+            b.disabled = true;
+            b.classList.remove("hover:border-magenta", "hover:bg-[#f8e6ee]/40", "cursor-pointer");
+            if (b !== selectedBtn) {
+              b.classList.add("opacity-60", "cursor-not-allowed");
+            }
+          });
+
+          selectedBtn.classList.remove("border-ink/25");
+          selectedBtn.classList.add("border-emerald-700", "bg-emerald-50", "font-medium");
+          statusSlot.innerHTML = '<i class="ph-fill ph-check-circle text-2xl text-emerald-700"></i>';
+
+          feedbackEl.className = "mt-6 p-5 rounded-2xl border-2 border-emerald-700 bg-emerald-50 space-y-2";
+          feedbackIcon.className = "ph-fill ph-check-circle text-2xl text-emerald-700 shrink-0";
+          feedbackTitle.className = "font-black text-base md:text-lg m-0 text-emerald-900";
+          feedbackTitle.textContent = "¡Respuesta correcta!";
+          feedbackText.innerHTML = q.retroalimentacion;
+          feedbackEl.classList.remove("hidden");
+
+          // Habilita el avance solo tras acertar
+          nextBtn.disabled = false;
+        } else {
+          // Marca solo esta opción como incorrecta y permite reintentar de inmediato con las demás
+          selectedBtn.disabled = true;
+          selectedBtn.classList.remove("border-ink/25", "hover:border-magenta", "hover:bg-[#f8e6ee]/40", "cursor-pointer");
+          selectedBtn.classList.add("border-wine", "bg-red-50", "cursor-not-allowed");
+          statusSlot.innerHTML = '<i class="ph-fill ph-x-circle text-2xl text-wine"></i>';
+
+          feedbackEl.className = "mt-6 p-5 rounded-2xl border-2 border-wine bg-red-50 space-y-2";
+          feedbackIcon.className = "ph-fill ph-warning-circle text-2xl text-wine shrink-0";
+          feedbackTitle.className = "font-black text-base md:text-lg m-0 text-wine";
+          feedbackTitle.textContent = "Revisa tu respuesta";
+          feedbackText.innerHTML = q.pista;
+          feedbackEl.classList.remove("hidden");
+
+          // Mantiene bloqueado el avance
+          nextBtn.disabled = true;
+        }
+      }
+
+      nextBtn.addEventListener("click", () => {
+        if (!questionAnsweredCorrectly) return;
+
+        if (currentQuestion < quizData.length - 1) {
+          currentQuestion++;
+          loadQuestion();
+        } else {
+          // Desbloquea la resolución y el resto del módulo
+          cuestionarioCompletado = true;
+          nextBtn.disabled = true;
+          nextLabel.textContent = "Cuestionario completado";
+          if (avisoQuiz) avisoQuiz.classList.add("hidden");
+          if (resolucionCard) {
+            resolucionCard.classList.remove("hidden");
+            resolucionCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+          if (typeof window.actualizarEstadoBloqueo === "function") {
+            window.actualizarEstadoBloqueo();
+          }
+        }
+      });
+
+      loadQuestion();
+    })(); 
+
+      // === LÓGICA DE LA SECCIÓN DE INTEGRACIÓN ===
+    (function initIntegracion() {
+      const textarea = document.getElementById("texto-integracion");
+      const contador = document.getElementById("contador-caracteres");
+      const btnCopiar = document.getElementById("btn-copiar");
+      const textoBtnCopiar = document.getElementById("texto-btn-copiar");
+      const btnEvaluar = document.getElementById("btn-evaluar");
+      const seccionEvaluacion = document.getElementById("seccion-evaluacion");
+      
+      const maxCaracteres = 1000;
+
+      if(!textarea) return; // Previene errores si no se encuentra el elemento
+
+      // Contador de caracteres dinámico
+      textarea.addEventListener("input", function() {
+        const restantes = maxCaracteres - this.value.length;
+        // Limitar texto si se pasa (fallback por si no funciona el atributo HTML)
+        if (restantes < 0) {
+          this.value = this.value.substring(0, maxCaracteres);
+          contador.textContent = "Caracteres restantes: 0*";
+        } else {
+          contador.textContent = `Caracteres restantes: ${restantes}*`;
+        }
+      });
+
+      // Botón de Copiar al portapapeles
+      btnCopiar.addEventListener("click", function() {
+        if(textarea.value.trim() === "") return; // No copiar si está vacío
+        
+        navigator.clipboard.writeText(textarea.value).then(() => {
+          const originalText = textoBtnCopiar.textContent;
+          const icon = this.querySelector('i');
+          
+          textoBtnCopiar.textContent = "¡Copiado!";
+          icon.classList.replace("ph-copy", "ph-check");
+          this.classList.replace("bg-ink", "bg-green-600");
+          this.classList.replace("hover:bg-[#1a145e]", "hover:bg-green-700");
+          
+          // Restaurar botón después de 2 segundos
+          setTimeout(() => {
+            textoBtnCopiar.textContent = originalText;
+            icon.classList.replace("ph-check", "ph-copy");
+            this.classList.replace("bg-green-600", "bg-ink");
+            this.classList.replace("hover:bg-green-700", "hover:bg-[#1a145e]");
+          }, 2000);
+        }).catch(err => {
+          console.error('Error al copiar: ', err);
+        });
+      });
+
+      // Botón para mostrar la evaluación
+      btnEvaluar.addEventListener("click", function() {
+        seccionEvaluacion.classList.remove("hidden");
+        // Pequeño timeout para permitir que el navegador registre el display:block antes de transicionar la opacidad
+        setTimeout(() => {
+          seccionEvaluacion.classList.remove("opacity-0");
+        }, 50);
+        
+        // Deslizar suavemente la pantalla hacia la evaluación
+        setTimeout(() => {
+          seccionEvaluacion.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 100);
+      });
+    })();
+
+  </script>
+</body>
+</html>
